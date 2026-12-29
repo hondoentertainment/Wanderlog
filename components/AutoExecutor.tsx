@@ -29,17 +29,17 @@ export const AutoExecutor: React.FC<{ onClose: () => void }> = ({ onClose }) => 
                         </div>
                         <div>
                             <span className="text-white font-black uppercase text-xs tracking-widest block">Jules Auto-Exec</span>
-                            <span className="text-[9px] text-[#567] font-mono">Process ID: WL-X-8419</span>
+                            <span className="text-xs text-[#9ab] font-mono">Process ID: WL-X-8419</span>
                         </div>
                     </div>
-                    <button onClick={onClose} className="text-[#567] hover:text-white transition-colors w-8 h-8 flex items-center justify-center rounded hover:bg-[#2c3440]">
+                    <button onClick={onClose} className="text-[#9ab] hover:text-white transition-colors w-8 h-8 flex items-center justify-center rounded hover:bg-[#2c3440]">
                         <i className="fas fa-times"></i>
                     </button>
                 </div>
 
-                <div className="p-6 font-mono text-[11px] sm:text-xs min-h-[250px] relative bg-[#0a0a0b] custom-scrollbar">
+                <div className="p-6 font-mono text-xs sm:text-xs min-h-[250px] relative bg-[#0a0a0b] custom-scrollbar">
                     {/* Simulated code matrix background */}
-                    <div className="absolute inset-0 opacity-5 pointer-events-none select-none overflow-hidden text-[8px] leading-tight text-[#00e054] p-4 font-mono break-all line-clamp-[20]">
+                    <div className="absolute inset-0 opacity-5 pointer-events-none select-none overflow-hidden text-xs leading-tight text-[#00e054] p-4 font-mono break-all line-clamp-[20]">
                         {Array(30).fill("01011001 01101111 01110101 00100000 01100001 01110010 01100101 00100000 01110011 01100001 01100110 01100101 ").join('')}
                     </div>
 
@@ -64,7 +64,7 @@ export const AutoExecutor: React.FC<{ onClose: () => void }> = ({ onClose }) => 
                     </div>
                 </div>
 
-                <div className="bg-[#1b2228] border-t border-[#2c3440] p-4 flex justify-between items-center text-[10px] uppercase font-black tracking-widest text-[#567]">
+                <div className="bg-[#1b2228] border-t border-[#2c3440] p-4 flex justify-between items-center text-xs uppercase font-black tracking-widest text-[#9ab]">
                     <span>Status: {step < 5 ? 'Executing...' : 'Resolved'}</span>
                     <span className={step < 5 ? 'rotate-180 transition-transform duration-1000 inline-block text-[#bc1888]' : 'text-[#00e054]'}>
                         <i className={`fas ${step < 5 ? 'fa-spinner' : 'fa-check-circle'}`}></i>

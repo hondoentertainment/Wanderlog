@@ -1,15 +1,14 @@
-import React, { useState, useEffect } from 'react';
-import { TravelLocation, ShareScope, SharedBucketList, SharedTrip } from '../types';
+import React, { useEffect, useState } from 'react';
+import { TravelLocation, ShareScope } from '../types';
 import { shareService } from '../services/shareService';
-import { collaborativeListService } from '../services/collaborativeBucketListService';
 import { ShareCard } from './ShareCard';
 import { Button } from './Button';
+import { useToast } from './Toast';
 
 interface ShareModalProps {
     isOpen: boolean;
     onClose: () => void;
     resource: 'trip' | 'bucketList' | 'profile';
-    resourceId?: string;
     trip?: TravelLocation;
     userId: string;
     userName: string;
@@ -24,30 +23,39 @@ export const ShareModal: React.FC<ShareModalProps> = ({
     isOpen,
     onClose,
     resource,
-    resourceId,
     trip,
     userId,
     userName,
     userAvatar,
     stats,
 }) => {
+    const { showToast } = useToast();
     const [shareLink, setShareLink] = useState('');
-    const [visibility, setVisibility] = useState<ShareScope>('friends');
+    const [visibility, setVisibility] = useState<ShareScope>('public');
     const [copied, setCopied] = useState(false);
     const [isSharing, setIsSharing] = useState(false);
     const [sharedTripId, setSharedTripId] = useState<string | null>(null);
     const [activeTab, setActiveTab] = useState<'preview' | 'settings'>('preview');
 
-    useEffect(() => {
-        if (isOpen && resource === 'trip' && trip) {
-            // Generate a temporary share link
-            const tempId = crypto.randomUUID();
-            setShareLink(`${window.location.origin}/shared/${tempId}`);
+    const changeVisibility = async (scope: ShareScope) => {
+        const previous = visibility;
+        setVisibility(scope);
+        if (!sharedTripId) return;
+        try {
+            await shareService.updateShareScope(sharedTripId, scope);
+        } catch {
+            setVisibility(previous);
+            showToast('Could not change who can see this. Try again.', 'error');
         }
-    }, [isOpen, resource, trip]);
+    };
 
     const handleCopyLink = async () => {
-        await navigator.clipboard.writeText(shareLink);
+        try {
+            await navigator.clipboard.writeText(shareLink);
+        } catch {
+            showToast('Your browser blocked copying. Select the link instead.', 'info');
+            return;
+        }
         setCopied(true);
         setTimeout(() => setCopied(false), 2000);
     };
@@ -98,8 +106,10 @@ export const ShareModal: React.FC<ShareModalProps> = ({
             );
             setSharedTripId(newSharedTripId);
             setShareLink(shareService.generateShareUrl(newSharedTripId));
+            setActiveTab('settings');
         } catch (err) {
             console.error('Failed to create shared trip:', err);
+            showToast('Could not create the link. Try again.', 'error');
         } finally {
             setIsSharing(false);
         }
@@ -108,7 +118,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
     if (!isOpen) return null;
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+        <div className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
             <div
                 className="bg-[#1b2228] border border-[#2c3440] rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-hidden shadow-2xl animate-in fade-in zoom-in duration-200"
                 onClick={(e) => e.stopPropagation()}
@@ -119,13 +129,14 @@ export const ShareModal: React.FC<ShareModalProps> = ({
                         <h2 className="text-xl font-black text-white uppercase tracking-tight">
                             Share Your Adventure
                         </h2>
-                        <p className="text-[#567] text-xs mt-1">
+                        <p className="text-[#9ab] text-xs mt-1">
                             {resource === 'trip' ? 'Share this trip with friends' : 'Share your travel profile'}
                         </p>
                     </div>
                     <button
                         onClick={onClose}
-                        className="w-8 h-8 rounded-full bg-[#2c3440] flex items-center justify-center text-[#567] hover:text-white transition-colors"
+                        aria-label="Close"
+                        className="w-10 h-10 rounded-full bg-[#2c3440] flex items-center justify-center text-[#9ab] hover:text-white transition-colors"
                     >
                         <i className="fas fa-times" />
                     </button>
@@ -137,7 +148,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
                         onClick={() => setActiveTab('preview')}
                         className={`flex-1 py-3 text-xs font-black uppercase tracking-widest transition-colors ${activeTab === 'preview'
                                 ? 'text-[#00e054] border-b-2 border-[#00e054]'
-                                : 'text-[#567] hover:text-white'
+                                : 'text-[#9ab] hover:text-white'
                             }`}
                     >
                         Preview
@@ -146,10 +157,10 @@ export const ShareModal: React.FC<ShareModalProps> = ({
                         onClick={() => setActiveTab('settings')}
                         className={`flex-1 py-3 text-xs font-black uppercase tracking-widest transition-colors ${activeTab === 'settings'
                                 ? 'text-[#00e054] border-b-2 border-[#00e054]'
-                                : 'text-[#567] hover:text-white'
+                                : 'text-[#9ab] hover:text-white'
                             }`}
                     >
-                        Settings
+                        Link
                     </button>
                 </div>
 
@@ -178,20 +189,20 @@ export const ShareModal: React.FC<ShareModalProps> = ({
                                         {userAvatar ? (
                                             <img src={userAvatar} alt={userName} className="w-full h-full rounded-full object-cover" />
                                         ) : (
-                                            <i className="fas fa-user text-3xl text-[#567]" />
+                                            <i className="fas fa-user text-3xl text-[#9ab]" />
                                         )}
                                     </div>
                                     <h3 className="text-xl font-black text-white">{userName}</h3>
-                                    <p className="text-[#567] text-sm mt-2">Travel Profile</p>
+                                    <p className="text-[#9ab] text-sm mt-2">Travel Profile</p>
                                     {stats && (
                                         <div className="flex justify-center gap-6 mt-6">
                                             <div className="text-center">
                                                 <div className="text-2xl font-black text-[#00e054]">{stats.countries}</div>
-                                                <div className="text-[10px] text-[#567] uppercase tracking-widest">Countries</div>
+                                                <div className="text-xs text-[#9ab] uppercase tracking-widest">Countries</div>
                                             </div>
                                             <div className="text-center">
                                                 <div className="text-2xl font-black text-[#00e054]">{stats.states}</div>
-                                                <div className="text-[10px] text-[#567] uppercase tracking-widest">States</div>
+                                                <div className="text-xs text-[#9ab] uppercase tracking-widest">States</div>
                                             </div>
                                         </div>
                                     )}
@@ -202,29 +213,10 @@ export const ShareModal: React.FC<ShareModalProps> = ({
                         <div className="space-y-6">
                             {/* Visibility Selector */}
                             <div>
-                                <label className="text-[10px] font-black uppercase tracking-widest text-[#9ab] block mb-3">
+                                <label className="text-xs font-black uppercase tracking-widest text-[#9ab] block mb-3">
                                     Who can see this?
                                 </label>
                                 <div className="space-y-2">
-                                    <label className={`flex items-center gap-3 p-4 rounded-lg border cursor-pointer transition-all ${visibility === 'private'
-                                            ? 'border-[#00e054] bg-[#00e054]/10'
-                                            : 'border-[#2c3440] hover:border-[#456]'
-                                        }`}>
-                                        <input
-                                            type="radio"
-                                            name="visibility"
-                                            value="private"
-                                            checked={visibility === 'private'}
-                                            onChange={(e) => setVisibility(e.target.value as ShareScope)}
-                                            className="hidden"
-                                        />
-                                        <i className={`fas fa-lock ${visibility === 'private' ? 'text-[#00e054]' : 'text-[#567]'}`} />
-                                        <div className="flex-1">
-                                            <div className="text-sm font-bold">Only me</div>
-                                            <div className="text-[10px] text-[#567]">Private to your account</div>
-                                        </div>
-                                    </label>
-
                                     <label className={`flex items-center gap-3 p-4 rounded-lg border cursor-pointer transition-all ${visibility === 'friends'
                                             ? 'border-[#00e054] bg-[#00e054]/10'
                                             : 'border-[#2c3440] hover:border-[#456]'
@@ -234,13 +226,13 @@ export const ShareModal: React.FC<ShareModalProps> = ({
                                             name="visibility"
                                             value="friends"
                                             checked={visibility === 'friends'}
-                                            onChange={(e) => setVisibility(e.target.value as ShareScope)}
-                                            className="hidden"
+                                            onChange={(e) => changeVisibility(e.target.value as ShareScope)}
+                                            className="sr-only"
                                         />
-                                        <i className={`fas fa-user-friends ${visibility === 'friends' ? 'text-[#00e054]' : 'text-[#567]'}`} />
+                                        <i className={`fas fa-user-friends ${visibility === 'friends' ? 'text-[#00e054]' : 'text-[#9ab]'}`} />
                                         <div className="flex-1">
                                             <div className="text-sm font-bold">Friends only</div>
-                                            <div className="text-[10px] text-[#567]">Visible to your connections</div>
+                                            <div className="text-xs text-[#9ab]">Visible to your connections</div>
                                         </div>
                                     </label>
 
@@ -253,13 +245,13 @@ export const ShareModal: React.FC<ShareModalProps> = ({
                                             name="visibility"
                                             value="public"
                                             checked={visibility === 'public'}
-                                            onChange={(e) => setVisibility(e.target.value as ShareScope)}
-                                            className="hidden"
+                                            onChange={(e) => changeVisibility(e.target.value as ShareScope)}
+                                            className="sr-only"
                                         />
-                                        <i className={`fas fa-globe ${visibility === 'public' ? 'text-[#00e054]' : 'text-[#567]'}`} />
+                                        <i className={`fas fa-globe ${visibility === 'public' ? 'text-[#00e054]' : 'text-[#9ab]'}`} />
                                         <div className="flex-1">
                                             <div className="text-sm font-bold">Public</div>
-                                            <div className="text-[10px] text-[#567]">Anyone with the link can view</div>
+                                            <div className="text-xs text-[#9ab]">Anyone with the link can view</div>
                                         </div>
                                     </label>
                                 </div>
@@ -268,7 +260,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
                             {/* Share Link */}
                             {sharedTripId && (
                                 <div>
-                                    <label className="text-[10px] font-black uppercase tracking-widest text-[#9ab] block mb-3">
+                                    <label className="text-xs font-black uppercase tracking-widest text-[#9ab] block mb-3">
                                         Share Link
                                     </label>
                                     <div className="flex gap-2">
@@ -276,6 +268,8 @@ export const ShareModal: React.FC<ShareModalProps> = ({
                                             type="text"
                                             readOnly
                                             value={shareLink}
+                                            aria-label="Share link"
+                                            data-testid="share-link"
                                             className="flex-1 bg-[#14181c] border border-[#2c3440] rounded px-4 py-2 text-sm text-[#def] outline-none"
                                         />
                                         <Button
@@ -299,13 +293,15 @@ export const ShareModal: React.FC<ShareModalProps> = ({
                 {/* Footer */}
                 <div className="p-6 border-t border-[#2c3440] space-y-4">
                     {/* Social Share Buttons */}
+                    {/* Only once the link leads somewhere */}
+                    {sharedTripId && (
                     <div className="flex gap-2">
                         <Button
                             variant="secondary"
                             onClick={() => handleShareToSocial('twitter')}
                             className="flex-1"
                         >
-                            <i className="fab fa-twitter" /> Twitter
+                            <i className="fab fa-x-twitter" /> X
                         </Button>
                         <Button
                             variant="secondary"
@@ -322,6 +318,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
                             <i className="fab fa-linkedin" /> LinkedIn
                         </Button>
                     </div>
+                    )}
 
                     {/* Primary Actions */}
                     <div className="flex gap-2">
@@ -339,7 +336,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
                                 isLoading={isSharing}
                                 className="flex-1"
                             >
-                                <i className="fas fa-share-alt" /> Create Share Link
+                                <i className="fas fa-share-alt" /> {visibility === 'public' ? 'Create public link' : 'Create link for friends'}
                             </Button>
                         ) : (
                             <Button
@@ -360,7 +357,6 @@ export const ShareModal: React.FC<ShareModalProps> = ({
 interface CollaborativeShareModalProps {
     isOpen: boolean;
     onClose: () => void;
-    listId: string;
     listName: string;
     ownerId: string;
     friends: { id: string; name: string; avatar?: string }[];
@@ -371,7 +367,6 @@ interface CollaborativeShareModalProps {
 export const CollaborativeShareModal: React.FC<CollaborativeShareModalProps> = ({
     isOpen,
     onClose,
-    listId,
     listName,
     ownerId,
     friends,
@@ -412,7 +407,7 @@ export const CollaborativeShareModal: React.FC<CollaborativeShareModalProps> = (
     const availableFriends = friends.filter(f => !sharedWith.includes(f.id) && f.id !== ownerId);
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+        <div className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
             <div
                 className="bg-[#1b2228] border border-[#2c3440] rounded-2xl max-w-md w-full shadow-2xl animate-in fade-in zoom-in duration-200"
                 onClick={(e) => e.stopPropagation()}
@@ -423,11 +418,12 @@ export const CollaborativeShareModal: React.FC<CollaborativeShareModalProps> = (
                         <h2 className="text-lg font-black text-white uppercase tracking-tight">
                             Share List
                         </h2>
-                        <p className="text-[#567] text-xs mt-1">{listName}</p>
+                        <p className="text-[#9ab] text-xs mt-1">{listName}</p>
                     </div>
                     <button
                         onClick={onClose}
-                        className="w-8 h-8 rounded-full bg-[#2c3440] flex items-center justify-center text-[#567] hover:text-white transition-colors"
+                        aria-label="Close"
+                        className="w-10 h-10 rounded-full bg-[#2c3440] flex items-center justify-center text-[#9ab] hover:text-white transition-colors"
                     >
                         <i className="fas fa-times" />
                     </button>
@@ -438,8 +434,8 @@ export const CollaborativeShareModal: React.FC<CollaborativeShareModalProps> = (
                     {availableFriends.length === 0 ? (
                         <div className="text-center py-8">
                             <i className="fas fa-users text-4xl text-[#2c3440] mb-4" />
-                            <p className="text-[#567] text-sm">No friends available to share with</p>
-                            <p className="text-[#456] text-xs mt-2">All your friends already have access</p>
+                            <p className="text-[#9ab] text-sm">No friends available to share with</p>
+                            <p className="text-[#456] text-xs mt-2">Add friends first, or everyone already has this list</p>
                         </div>
                     ) : (
                         <div className="space-y-2">
@@ -455,7 +451,7 @@ export const CollaborativeShareModal: React.FC<CollaborativeShareModalProps> = (
                                         type="checkbox"
                                         checked={selectedUsers.includes(friend.id)}
                                         onChange={() => toggleUser(friend.id)}
-                                        className="hidden"
+                                        className="sr-only"
                                     />
                                     {friend.avatar ? (
                                         <img
@@ -465,7 +461,7 @@ export const CollaborativeShareModal: React.FC<CollaborativeShareModalProps> = (
                                         />
                                     ) : (
                                         <div className="w-10 h-10 rounded-full bg-[#2c3440] flex items-center justify-center">
-                                            <i className="fas fa-user text-[#567]" />
+                                            <i className="fas fa-user text-[#9ab]" />
                                         </div>
                                     )}
                                     <div className="flex-1">

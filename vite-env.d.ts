@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+/// <reference types="vite-plugin-pwa/react" />
 
 interface ImportMetaEnv {
   readonly VITE_FIREBASE_API_KEY: string;
@@ -11,6 +12,9 @@ interface ImportMetaEnv {
   readonly VITE_APPCHECK_DEBUG_TOKEN: string;
   readonly VITE_SENTRY_DSN: string;
   readonly VITE_APP_RELEASE: string;
+  /** "true" shows the simulated pitch demos */
+  readonly VITE_ENABLE_DEMOS?: string;
+  readonly VITE_USE_FIREBASE_EMULATOR?: string;
 }
 
 interface ImportMeta {

@@ -37,12 +37,12 @@ export const SocialActivityFeed: React.FC<SocialActivityFeedProps> = ({ friendId
   }, [friendIds.join(',')]);
 
   if (loading) {
-    return <p className="text-[10px] text-[#567] uppercase tracking-widest">Loading activity…</p>;
+    return <p className="text-xs text-[#9ab] uppercase tracking-widest">Loading activity…</p>;
   }
 
   if (activities.length === 0) {
     return (
-      <p className="text-xs text-[#567]">
+      <p className="text-xs text-[#9ab]">
         Friend activity will appear here when friends log trips or connect.
       </p>
     );
@@ -60,8 +60,8 @@ export const SocialActivityFeed: React.FC<SocialActivityFeedProps> = ({ friendId
           </span>
           <div className="min-w-0">
             <p className="text-xs text-[#def] font-bold truncate">{activity.actorName}</p>
-            <p className="text-[11px] text-[#9ab] leading-snug">{activity.summary}</p>
-            <p className="text-[10px] text-[#567] mt-1">
+            <p className="text-xs text-[#9ab] leading-snug">{activity.summary}</p>
+            <p className="text-xs text-[#9ab] mt-1">
               {new Date(activity.createdAt).toLocaleDateString()}
             </p>
           </div>

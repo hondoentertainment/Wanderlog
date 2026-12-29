@@ -1,4 +1,4 @@
-import { GoogleGenAI, Type } from '@google/genai';
+import { GoogleGenAI, Type, type GenerateContentConfig } from '@google/genai';
 import { callGeminiProxy, shouldUseGeminiProxy } from './geminiClient';
 
 const API_KEY = import.meta.env.VITE_GEMINI_API_KEY || '';
@@ -16,8 +16,8 @@ export type GeminiGenerateConfig = {
   systemInstruction?: string;
   responseMimeType?: string;
   responseSchema?: object;
-  tools?: unknown[];
-  toolConfig?: unknown;
+  tools?: GenerateContentConfig['tools'];
+  toolConfig?: GenerateContentConfig['toolConfig'];
   temperature?: number;
   maxOutputTokens?: number;
 };
@@ -33,7 +33,7 @@ function stripMarkdownJson(text: string): string {
 export async function geminiGenerate(
   prompt: string,
   config: GeminiGenerateConfig = {},
-  model = 'gemini-2.0-flash',
+  model = 'gemini-flash-latest',
 ): Promise<string> {
   const useProxy = shouldUseGeminiProxy() || !API_KEY;
 
@@ -102,7 +102,7 @@ export async function geminiGenerateJsonWithImage<T>(
   }
 
   const response = await getAI().models.generateContent({
-    model: 'gemini-2.0-flash',
+    model: 'gemini-flash-latest',
     contents: [
       { inlineData: { mimeType: imageMimeType, data: imageBase64 } },
       { text: prompt },

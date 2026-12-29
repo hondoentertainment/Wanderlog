@@ -1,8 +1,11 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { SharedBucketList, SharedBucketItem, LocationType } from '../types';
 import { collaborativeListService } from '../services/collaborativeBucketListService';
+import { friendService } from '../services/friendService';
+import { getDirectoryEntry } from '../services/userDirectory';
 import { Button } from './Button';
 import { CollaborativeShareModal } from './ShareModal';
+import { useToast } from './Toast';
 
 type SortOption = 'votes' | 'date' | 'priority';
 type FilterOption = 'all' | 'pending' | 'planned' | 'visited';
@@ -11,7 +14,6 @@ interface CollaborativeListProps {
     listId: string;
     userId: string;
     userName: string;
-    friends: { id: string; name: string; avatar?: string }[];
     onBack?: () => void;
 }
 
@@ -19,7 +21,6 @@ export const CollaborativeList: React.FC<CollaborativeListProps> = ({
     listId,
     userId,
     userName,
-    friends,
     onBack,
 }) => {
     const [list, setList] = useState<SharedBucketList | null>(null);
@@ -33,6 +34,16 @@ export const CollaborativeList: React.FC<CollaborativeListProps> = ({
     const [isLoading, setIsLoading] = useState(true);
     const [showShareModal, setShowShareModal] = useState(false);
     const [userVotes, setUserVotes] = useState<{ [itemId: string]: 'want' | 'pass' }>({});
+
+    const [friends, setFriends] = useState<{ id: string; name: string; avatar?: string }[]>([]);
+
+    useEffect(() => {
+        void (async () => {
+            const connections = await friendService.getFriends(userId).catch(() => []);
+            const entries = await Promise.all(connections.map((c) => getDirectoryEntry(c.friendId)));
+            setFriends(connections.map((c, i) => ({ id: c.friendId, name: entries[i]?.name ?? 'Traveler', avatar: entries[i]?.avatar })));
+        })();
+    }, [userId]);
 
     const isOwner = list?.ownerId === userId;
     const canEdit = list?.sharedWith.includes(userId) || isOwner;
@@ -125,13 +136,6 @@ export const CollaborativeList: React.FC<CollaborativeListProps> = ({
         await collaborativeListService.shareWithUsers(listId, userIds, list.ownerId);
     };
 
-    const handleWhatsAppInvite = () => {
-        (window as any).posthog?.capture('whatsapp_invite_sent', { listId });
-        const text = `Hey! I'm planning ${list?.name || 'our next trip'} on Wanderlog. Join my SquadHub so we can build a bucket list together! 🌍✈️ wanderlog.io/squad/${listId}`;
-        const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(text)}`;
-        window.open(whatsappUrl, '_blank');
-    };
-
     const getSortedAndFilteredItems = useCallback(() => {
         let result = [...items];
 
@@ -173,11 +177,11 @@ export const CollaborativeList: React.FC<CollaborativeListProps> = ({
     const getStatusBadge = (status: string) => {
         switch (status) {
             case 'visited':
-                return <span className="text-[10px] bg-[#00e054]/20 text-[#00e054] px-2 py-0.5 rounded-full">Visited</span>;
+                return <span className="text-xs bg-[#00e054]/20 text-[#00e054] px-2 py-0.5 rounded-full">Visited</span>;
             case 'planned':
-                return <span className="text-[10px] bg-[#40bcf4]/20 text-[#40bcf4] px-2 py-0.5 rounded-full">Planned</span>;
+                return <span className="text-xs bg-[#40bcf4]/20 text-[#40bcf4] px-2 py-0.5 rounded-full">Planned</span>;
             default:
-                return <span className="text-[10px] bg-[#2c3440] text-[#567] px-2 py-0.5 rounded-full">Pending</span>;
+                return <span className="text-xs bg-[#2c3440] text-[#9ab] px-2 py-0.5 rounded-full">Pending</span>;
         }
     };
 
@@ -203,7 +207,7 @@ export const CollaborativeList: React.FC<CollaborativeListProps> = ({
         return (
             <div className="text-center py-16">
                 <i className="fas fa-exclamation-circle text-4xl text-[#2c3440] mb-4" />
-                <p className="text-[#567]">List not found or you don't have access</p>
+                <p className="text-[#9ab]">List not found or you don't have access</p>
                 {onBack && (
                     <Button variant="primary" onClick={onBack} className="mt-4">
                         Go Back
@@ -222,7 +226,7 @@ export const CollaborativeList: React.FC<CollaborativeListProps> = ({
                         {onBack && (
                             <button
                                 onClick={onBack}
-                                className="w-8 h-8 rounded-full bg-[#2c3440] flex items-center justify-center text-[#567] hover:text-white transition-colors"
+                                className="w-8 h-8 rounded-full bg-[#2c3440] flex items-center justify-center text-[#9ab] hover:text-white transition-colors"
                             >
                                 <i className="fas fa-arrow-left" />
                             </button>
@@ -232,7 +236,7 @@ export const CollaborativeList: React.FC<CollaborativeListProps> = ({
                                 <i className="fas fa-users text-[#00e054]" />
                                 {list.name}
                             </h2>
-                            <p className="text-[10px] text-[#567] mt-1">
+                            <p className="text-xs text-[#9ab] mt-1">
                                 {items.length} destinations • {list.sharedWith.length} members
                             </p>
                         </div>
@@ -244,10 +248,6 @@ export const CollaborativeList: React.FC<CollaborativeListProps> = ({
                         <>
                             <Button variant="secondary" onClick={() => setShowShareModal(true)}>
                                 <i className="fas fa-user-plus" /> Share
-                            </Button>
-                            {/* VC Pitch: Viral Loop Hook */}
-                            <Button variant="secondary" onClick={handleWhatsAppInvite} className="!bg-[#25D366]/20 !text-[#25D366] !border-[#25D366]/50 hover:!bg-[#25D366] hover:!text-white border">
-                                <i className="fab fa-whatsapp" /> Invite
                             </Button>
                         </>
                     )}
@@ -262,7 +262,7 @@ export const CollaborativeList: React.FC<CollaborativeListProps> = ({
             {/* Filters & Sort */}
             <div className="flex flex-wrap items-center gap-4">
                 <div className="flex items-center gap-2">
-                    <span className="text-[10px] font-black uppercase text-[#567]">Sort:</span>
+                    <span className="text-xs font-black uppercase text-[#9ab]">Sort:</span>
                     <select
                         value={sortBy}
                         onChange={(e) => setSortBy(e.target.value as SortOption)}
@@ -275,7 +275,7 @@ export const CollaborativeList: React.FC<CollaborativeListProps> = ({
                 </div>
 
                 <div className="flex items-center gap-2">
-                    <span className="text-[10px] font-black uppercase text-[#567]">Filter:</span>
+                    <span className="text-xs font-black uppercase text-[#9ab]">Filter:</span>
                     <select
                         value={filter}
                         onChange={(e) => setFilter(e.target.value as FilterOption)}
@@ -339,7 +339,7 @@ export const CollaborativeList: React.FC<CollaborativeListProps> = ({
                 {sortedItems.length === 0 ? (
                     <div className="text-center py-16 border-2 border-dashed border-[#2c3440] rounded-lg">
                         <i className="fas fa-map-marked-alt text-4xl text-[#2c3440] mb-4" />
-                        <p className="text-[#567] text-sm">No destinations yet</p>
+                        <p className="text-[#9ab] text-sm">No destinations yet</p>
                         <p className="text-[#456] text-xs mt-2">
                             {canEdit ? 'Add your first destination above!' : 'Waiting for items to be added...'}
                         </p>
@@ -367,7 +367,7 @@ export const CollaborativeList: React.FC<CollaborativeListProps> = ({
                                             {getStatusBadge(item.status)}
                                         </div>
 
-                                        <p className="text-[10px] text-[#567] mb-2">
+                                        <p className="text-xs text-[#9ab] mb-2">
                                             Added by {item.addedByName}
                                         </p>
 
@@ -382,7 +382,7 @@ export const CollaborativeList: React.FC<CollaborativeListProps> = ({
                                                 disabled={!canEdit}
                                                 className={`flex items-center gap-1.5 text-xs transition-colors ${userVote === 'want'
                                                     ? 'text-[#00e054]'
-                                                    : 'text-[#567] hover:text-[#00e054]'
+                                                    : 'text-[#9ab] hover:text-[#00e054]'
                                                     } ${!canEdit && 'opacity-50 cursor-not-allowed'}`}
                                             >
                                                 <i className={`${userVote === 'want' ? 'fas' : 'far'} fa-thumbs-up`} />
@@ -394,14 +394,14 @@ export const CollaborativeList: React.FC<CollaborativeListProps> = ({
                                                 disabled={!canEdit}
                                                 className={`flex items-center gap-1.5 text-xs transition-colors ${userVote === 'pass'
                                                     ? 'text-red-500'
-                                                    : 'text-[#567] hover:text-red-500'
+                                                    : 'text-[#9ab] hover:text-red-500'
                                                     } ${!canEdit && 'opacity-50 cursor-not-allowed'}`}
                                             >
                                                 <i className={`${userVote === 'pass' ? 'fas' : 'far'} fa-thumbs-down`} />
                                                 {voteCounts.pass}
                                             </button>
 
-                                            <span className="text-[10px] text-[#567]">
+                                            <span className="text-xs text-[#9ab]">
                                                 Score: {item.priorityScore}
                                             </span>
                                         </div>
@@ -450,7 +450,6 @@ export const CollaborativeList: React.FC<CollaborativeListProps> = ({
             <CollaborativeShareModal
                 isOpen={showShareModal}
                 onClose={() => setShowShareModal(false)}
-                listId={listId}
                 listName={list.name}
                 ownerId={list.ownerId}
                 friends={friends}
@@ -465,14 +464,14 @@ export const CollaborativeList: React.FC<CollaborativeListProps> = ({
 interface CollaborativeListsOverviewProps {
     userId: string;
     onSelectList: (listId: string) => void;
-    onCreateList: () => void;
 }
 
 export const CollaborativeListsOverview: React.FC<CollaborativeListsOverviewProps> = ({
     userId,
     onSelectList,
-    onCreateList,
 }) => {
+    const [newName, setNewName] = useState('');
+    const { showToast } = useToast();
     const [ownedLists, setOwnedLists] = useState<SharedBucketList[]>([]);
     const [sharedLists, setSharedLists] = useState<SharedBucketList[]>([]);
     const [isLoading, setIsLoading] = useState(true);
@@ -497,6 +496,16 @@ export const CollaborativeListsOverview: React.FC<CollaborativeListsOverviewProp
         loadLists();
     }, [userId]);
 
+    const createList = async (event: React.FormEvent) => {
+        event.preventDefault();
+        if (!newName.trim()) return;
+        try {
+            onSelectList(await collaborativeListService.createList(newName.trim(), userId, []));
+        } catch {
+            showToast('Could not create the list. Try again.', 'error');
+        }
+    };
+
     if (isLoading) {
         return (
             <div className="space-y-4">
@@ -513,17 +522,24 @@ export const CollaborativeListsOverview: React.FC<CollaborativeListsOverviewProp
         <div className="space-y-6">
             <div className="flex items-center justify-between">
                 <h2 className="text-lg font-black text-white uppercase tracking-tight">
-                    Collaborative Lists
+                    Shared lists
                 </h2>
-                <Button variant="primary" onClick={onCreateList}>
-                    <i className="fas fa-plus" /> New List
-                </Button>
             </div>
+            <form onSubmit={createList} className="flex gap-2">
+                <input
+                    aria-label="Name of the new list"
+                    placeholder="New list, e.g. Summer 2027"
+                    value={newName}
+                    onChange={(e) => setNewName(e.target.value)}
+                    className="flex-1 min-w-0 bg-[#2c3440] px-4 py-3 rounded text-sm text-white"
+                />
+                <Button type="submit" disabled={!newName.trim()}>Create</Button>
+            </form>
 
             {allLists.length === 0 ? (
                 <div className="text-center py-12 border-2 border-dashed border-[#2c3440] rounded-lg">
                     <i className="fas fa-users text-4xl text-[#2c3440] mb-4" />
-                    <p className="text-[#567] text-sm">No collaborative lists yet</p>
+                    <p className="text-[#9ab] text-sm">No collaborative lists yet</p>
                     <p className="text-[#456] text-xs mt-2">Create a list and invite friends to collaborate!</p>
                 </div>
             ) : (
@@ -544,13 +560,13 @@ export const CollaborativeListsOverview: React.FC<CollaborativeListsOverviewProp
                                         {list.name}
                                     </h3>
                                     {isOwner && (
-                                        <span className="text-[9px] bg-[#00e054]/10 text-[#00e054] px-2 py-0.5 rounded-full">
+                                        <span className="text-xs bg-[#00e054]/10 text-[#00e054] px-2 py-0.5 rounded-full">
                                             Owner
                                         </span>
                                     )}
                                 </div>
 
-                                <div className="flex items-center gap-4 text-[10px] text-[#567]">
+                                <div className="flex items-center gap-4 text-xs text-[#9ab]">
                                     <span>{itemCount} destinations</span>
                                     <span>{list.sharedWith.length} members</span>
                                     {visitedCount > 0 && (
@@ -562,13 +578,13 @@ export const CollaborativeListsOverview: React.FC<CollaborativeListsOverviewProp
                                     {list.sharedWith.slice(0, 4).map((memberId, i) => (
                                         <div
                                             key={i}
-                                            className="w-6 h-6 rounded-full bg-[#2c3440] border-2 border-[#1b2228] flex items-center justify-center text-[8px] text-white"
+                                            className="w-6 h-6 rounded-full bg-[#2c3440] border-2 border-[#1b2228] flex items-center justify-center text-xs text-white"
                                         >
                                             {memberId.charAt(0).toUpperCase()}
                                         </div>
                                     ))}
                                     {list.sharedWith.length > 4 && (
-                                        <div className="w-6 h-6 rounded-full bg-[#2c3440] border-2 border-[#1b2228] flex items-center justify-center text-[8px] text-[#567]">
+                                        <div className="w-6 h-6 rounded-full bg-[#2c3440] border-2 border-[#1b2228] flex items-center justify-center text-xs text-[#9ab]">
                                             +{list.sharedWith.length - 4}
                                         </div>
                                     )}

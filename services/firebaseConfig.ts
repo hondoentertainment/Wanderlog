@@ -1,6 +1,12 @@
 import { getApps, initializeApp, type FirebaseOptions } from 'firebase/app';
-import { getAuth, GoogleAuthProvider, OAuthProvider } from 'firebase/auth';
-import { getFirestore } from 'firebase/firestore';
+import { connectAuthEmulator, getAuth, GoogleAuthProvider, OAuthProvider } from 'firebase/auth';
+import {
+    connectFirestoreEmulator,
+    initializeFirestore,
+    memoryLocalCache,
+    persistentLocalCache,
+    persistentMultipleTabManager,
+} from 'firebase/firestore';
 import { getStorage } from 'firebase/storage';
 
 /** Values from `.env`; must be defined for production builds used without dev server */
@@ -56,5 +62,20 @@ export const googleProvider = new GoogleAuthProvider();
 export const appleProvider = new OAuthProvider('apple.com');
 appleProvider.addScope('email');
 appleProvider.addScope('name');
-export const db = getFirestore(app);
+export const db = initializeFirestore(app, {
+    // Optional fields (end date, companions, photos) are left undefined when blank.
+    // Without this, one blank field makes Firestore reject the whole save.
+    ignoreUndefinedProperties: true,
+    // Keeps the signed-in user's data readable, and their edits queued, with no connection.
+    localCache:
+        import.meta.env.MODE === 'test'
+            ? memoryLocalCache()
+            : persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+});
 export const storage = getStorage(app);
+
+/** Local emulators for the signed-in browser tests: `npm run test:emulator`. */
+if (import.meta.env.VITE_USE_FIREBASE_EMULATOR === 'true') {
+    connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+    connectFirestoreEmulator(db, '127.0.0.1', 8080);
+}

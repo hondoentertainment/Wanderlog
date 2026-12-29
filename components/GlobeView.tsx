@@ -1,13 +1,22 @@
-import React, { useRef, useEffect, useState } from 'react';
-import Globe from 'react-globe.gl';
+import React, { useRef, useEffect, useMemo, useState } from 'react';
+import Globe, { type GlobeMethods } from 'react-globe.gl';
+import earthNight from '../node_modules/three-globe/example/img/earth-night.jpg';
+import earthTopology from '../node_modules/three-globe/example/img/earth-topology.png';
+import { lookupCoordinates } from '../utils/places';
 import { TravelLocation } from '../types';
 
 interface GlobeViewProps {
   locations: TravelLocation[];
 }
 
-export const GlobeView: React.FC<GlobeViewProps> = ({ locations }) => {
-  const globeRef = useRef<any>();
+const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+export const GlobeView: React.FC<GlobeViewProps> = ({ locations: unplaced }) => {
+  const locations = useMemo(
+    () => unplaced.map((l) => ({ ...l, coordinates: l.coordinates ?? lookupCoordinates(l.name, l.type) ?? undefined })),
+    [unplaced],
+  );
+  const globeRef = useRef<GlobeMethods | undefined>(undefined);
   const [dimensions, setDimensions] = useState({ width: 0, height: 0 });
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -48,7 +57,7 @@ export const GlobeView: React.FC<GlobeViewProps> = ({ locations }) => {
     .map(loc => ({
       lat: loc.coordinates!.lat,
       lng: loc.coordinates!.lng,
-      size: loc.rating * 5,
+      size: 0.6 + loc.rating * 0.15,
       color: loc.isVisited ? '#00e054' : '#40bcf4',
       name: loc.name,
       rating: loc.rating,
@@ -62,14 +71,14 @@ export const GlobeView: React.FC<GlobeViewProps> = ({ locations }) => {
           ref={globeRef}
           width={dimensions.width}
           height={dimensions.height}
-          globeImageUrl="//unpkg.com/three-globe/example/img/earth-night.jpg"
-          bumpImageUrl="//unpkg.com/three-globe/example/img/earth-topology.png"
+          globeImageUrl={earthNight}
+          bumpImageUrl={earthTopology}
           backgroundColor="rgba(0,0,0,0)" // Transparent to overlay on the background
           pointsData={gData}
           pointLabel={(d: any) => `
             <div class="bg-[#1b2228]/90 backdrop-blur border border-[#${d.color === '#00e054' ? '00e054' : '40bcf4'}] p-3 rounded-lg shadow-xl font-sans">
-              <span class="text-[10px] font-black text-[#${d.color.slice(1)}] uppercase tracking-widest block mb-1">${d.type}</span>
-              <strong class="text-white text-sm block">${d.name}</strong>
+              <span class="text-xs font-black text-[#${d.color.slice(1)}] uppercase tracking-widest block mb-1">${d.type}</span>
+              <strong class="text-white text-sm block">${escapeHtml(d.name)}</strong>
               <div class="flex items-center gap-1 mt-1 text-xs text-[#9ab]"><i class="fas fa-star text-yellow-500"></i> ${d.rating}/5</div>
             </div>
           `}

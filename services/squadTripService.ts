@@ -1,4 +1,5 @@
 import {
+  arrayRemove,
   collection,
   deleteDoc,
   doc,
@@ -6,6 +7,7 @@ import {
   getDocs,
   query,
   setDoc,
+  updateDoc,
   where,
 } from 'firebase/firestore';
 import { db } from './firebaseConfig';
@@ -23,9 +25,10 @@ function docToTrip(id: string, data: Record<string, unknown>): SquadTrip {
 }
 
 export function mergeSquadTrips(embedded: SquadTrip[], cloud: SquadTrip[]): SquadTrip[] {
+  // The cloud copy is the one other members edit, so it wins over the copy in this record.
   const map = new Map<string, SquadTrip>();
-  for (const t of cloud) map.set(t.id, t);
   for (const t of embedded) map.set(t.id, t);
+  for (const t of cloud) map.set(t.id, t);
   return [...map.values()];
 }
 
@@ -90,20 +93,19 @@ export const squadTripService = {
     return [...map.values()];
   },
 
+  /** Deletes a squad you own, or leaves one you joined. */
   async deleteSquadTrip(tripId: string, userId: string): Promise<void> {
     const tripRef = doc(db, 'squadTrips', tripId);
     const snap = await getDoc(tripRef);
-    if (snap.exists()) {
-      const data = snap.data();
-      if (data?.ownerId !== userId) {
-        throw new Error('Unauthorized: Only the owner can delete this squad trip');
-      }
+    if (!snap.exists()) return;
+    if (snap.data().ownerId !== userId) {
+      await updateDoc(tripRef, { memberIds: arrayRemove(userId) });
+      return;
     }
 
-    const joinCode = snap.exists() ? (snap.data().joinCode as string | undefined) : undefined;
-
+    const joinCode = snap.data().joinCode as string | undefined;
     await deleteChatMessages(tripId);
-    await deleteDoc(tripRef).catch(() => undefined);
+    await deleteDoc(tripRef);
     if (joinCode) await deleteSquadJoinCode(joinCode);
   },
 

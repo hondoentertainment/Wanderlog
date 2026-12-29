@@ -1,21 +1,22 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { JulesMessage, TravelLocation, UserProfile } from '../types';
 import { askJules } from '../services/geminiService';
-import { NativeCheckoutModal } from './NativeCheckoutModal';
 
 interface AskJulesProps {
     locations: TravelLocation[];
     profile: UserProfile;
+    /** Asked from the search box; sent as soon as the chat opens */
+    initialQuestion?: string | null;
+    onInitialQuestionSent?: () => void;
 }
 
 const SUGGESTED_QUESTIONS = [
-    "Book a table for 2 at Tokyo Sushi for tonight",
     "Where should I go next based on my travel history?",
     "Plan a weekend getaway for under $500",
     "What's a hidden gem similar to my favorite trips?"
 ];
 
-export const AskJules: React.FC<AskJulesProps> = ({ locations, profile }) => {
+export const AskJules: React.FC<AskJulesProps> = ({ locations, profile, initialQuestion, onInitialQuestionSent }) => {
     const [messages, setMessages] = useState<JulesMessage[]>([
         {
             id: '1',
@@ -26,12 +27,12 @@ export const AskJules: React.FC<AskJulesProps> = ({ locations, profile }) => {
     ]);
     const [input, setInput] = useState('');
     const [isLoading, setIsLoading] = useState(false);
-    const [showCheckout, setShowCheckout] = useState(false);
     const messagesEndRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLInputElement>(null);
 
     const scrollToBottom = () => {
-        messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+        const end = messagesEndRef.current;
+        end?.parentElement?.scrollTo({ top: end.offsetTop, behavior: 'smooth' });
     };
 
     useEffect(() => {
@@ -55,12 +56,7 @@ export const AskJules: React.FC<AskJulesProps> = ({ locations, profile }) => {
 
         try {
             const history = messages.map(m => ({ role: m.role, content: m.content }));
-            let response = await askJules(text, locations, profile, history);
-
-            // VC Pitch Mock: Auto-execution trigger for voice haggling
-            if (text.toLowerCase().includes('book a table') || text.toLowerCase().includes('tokyo sushi')) {
-                response = "VOICE_HAGGLE_TRIGGER: Initiating local voice call to Saito Sushi (Local Time: 19:42 JST)...";
-            }
+            const response = await askJules(text, locations, profile, history);
 
             const julesMessage: JulesMessage = {
                 id: crypto.randomUUID(),
@@ -84,6 +80,14 @@ export const AskJules: React.FC<AskJulesProps> = ({ locations, profile }) => {
         }
     };
 
+    const sentInitial = useRef(false);
+    useEffect(() => {
+        if (!initialQuestion || sentInitial.current) return;
+        sentInitial.current = true;
+        void handleSend(initialQuestion);
+        onInitialQuestionSent?.();
+    }, [initialQuestion]);
+
     const handleKeyDown = (e: React.KeyboardEvent) => {
         if (e.key === 'Enter' && !e.shiftKey) {
             e.preventDefault();
@@ -92,11 +96,7 @@ export const AskJules: React.FC<AskJulesProps> = ({ locations, profile }) => {
     };
 
     return (
-        <div className="flex flex-col h-[calc(100vh-180px)] max-h-[600px] relative">
-            <NativeCheckoutModal
-                isOpen={showCheckout}
-                onClose={() => setShowCheckout(false)}
-            />
+        <div className="flex flex-col h-[70dvh] max-h-[600px] relative">
             {/* Header */}
             <div className="flex items-center gap-4 pb-4 border-b border-[#2c3440]">
                 <div className="w-12 h-12 bg-gradient-to-br from-[#00e054] to-[#40bcf4] rounded-full flex items-center justify-center shadow-lg shadow-[#00e054]/20">
@@ -104,11 +104,7 @@ export const AskJules: React.FC<AskJulesProps> = ({ locations, profile }) => {
                 </div>
                 <div>
                     <h2 className="text-lg font-bold text-white">Ask Jules</h2>
-                    <p className="text-[#567] text-xs">Your AI Travel Coach</p>
-                </div>
-                <div className="ml-auto flex items-center gap-2">
-                    <span className="w-2 h-2 bg-[#00e054] rounded-full animate-pulse"></span>
-                    <span className="text-[10px] text-[#567] uppercase tracking-widest">Online</span>
+                    <p className="text-[#9ab] text-xs">Your AI Travel Coach</p>
                 </div>
             </div>
 
@@ -133,51 +129,9 @@ export const AskJules: React.FC<AskJulesProps> = ({ locations, profile }) => {
                             : 'bg-[#00e054]/20 border border-[#00e054]/30 text-white'
                             }`}>
 
-                            {message.content.startsWith('VOICE_HAGGLE_TRIGGER:') ? (
-                                <div className="space-y-3 min-w-[260px]">
-                                    <p className="text-xs font-bold text-[#bc1888] flex items-center gap-2">
-                                        <i className="fas fa-phone-volume animate-pulse"></i>
-                                        {message.content.replace('VOICE_HAGGLE_TRIGGER:', '').trim()}
-                                    </p>
-                                    <div className="bg-[#0a0a0b] border border-[#2c3440] p-4 rounded-lg flex flex-col items-center gap-4 shadow-inner">
-                                        <div className="flex items-center justify-center gap-1.5 h-10 w-full">
-                                            {[...Array(16)].map((_, i) => (
-                                                <div
-                                                    key={i}
-                                                    className="w-1.5 bg-[#bc1888] rounded-full animate-pulse shadow-[0_0_10px_rgba(188,24,136,0.6)]"
-                                                    style={{
-                                                        height: `${Math.max(20, Math.random() * 100)}%`,
-                                                        animationDelay: `-${Math.random() * 1}s`,
-                                                        animationDuration: `${0.4 + Math.random() * 0.4}s`
-                                                    }}
-                                                ></div>
-                                            ))}
-                                        </div>
-                                        <div className="text-[10px] text-[#567] font-mono text-center space-y-1 w-full">
-                                            <p className="text-white truncate">"もしもし、今夜2名様の予約..."</p>
-                                            <p className="text-[#00e054] truncate">(Hello, could I make a reservation...)</p>
-                                        </div>
-                                    </div>
-                                </div>
-                            ) : (
                                 <p className="text-sm whitespace-pre-wrap leading-relaxed">{message.content}</p>
-                            )}
 
-                            {/* VC Pitch: Affiliate Monetization Demo */}
-                            {message.role === 'jules' && message.content.length > 200 && (
-                                <button
-                                    onClick={() => {
-                                        (window as any).posthog?.capture('expedia_booking_intent_clicked');
-                                        setShowCheckout(true);
-                                    }}
-                                    className="mt-2 w-full flex items-center justify-center gap-2 bg-[#FBD315]/10 hover:bg-[#FBD315]/20 text-[#FBD315] border border-[#FBD315]/30 px-4 py-2 rounded-lg transition-colors text-xs font-bold"
-                                >
-                                    <i className="fas fa-plane-departure"></i>
-                                    Book this Trip on Expedia (Avg. $1,250)
-                                </button>
-                            )}
-
-                            <p className="text-[9px] text-[#567] mt-1">
+                            <p className="text-xs text-[#9ab] mt-1">
                                 {new Date(message.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                             </p>
                         </div>
@@ -206,7 +160,7 @@ export const AskJules: React.FC<AskJulesProps> = ({ locations, profile }) => {
             {/* Suggested Questions */}
             {messages.length <= 2 && (
                 <div className="pb-4">
-                    <p className="text-[10px] font-bold text-[#567] uppercase tracking-widest mb-2">Try asking:</p>
+                    <p className="text-xs font-bold text-[#9ab] uppercase tracking-widest mb-2">Try asking:</p>
                     <div className="flex flex-wrap gap-2">
                         {SUGGESTED_QUESTIONS.map((q, i) => (
                             <button
@@ -231,13 +185,15 @@ export const AskJules: React.FC<AskJulesProps> = ({ locations, profile }) => {
                         value={input}
                         onChange={(e) => setInput(e.target.value)}
                         onKeyDown={handleKeyDown}
+                        aria-label="Your question"
                         placeholder="Ask Jules anything about travel..."
                         disabled={isLoading}
-                        className="flex-1 bg-[#1b2228] border border-[#2c3440] rounded-lg px-4 py-3 text-white text-sm placeholder:text-[#567] focus:border-[#00e054] focus:outline-none disabled:opacity-50"
+                        className="flex-1 bg-[#1b2228] border border-[#2c3440] rounded-lg px-4 py-3 text-white text-sm placeholder:text-[#9ab] focus:border-[#00e054] focus:outline-none disabled:opacity-50"
                     />
                     <button
                         onClick={() => handleSend()}
                         disabled={isLoading || !input.trim()}
+                        aria-label="Send"
                         className="px-4 py-3 bg-[#00e054] hover:bg-[#00c030] text-[#14181c] font-bold rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                         <i className="fas fa-paper-plane"></i>

@@ -31,7 +31,12 @@ describe('shouldPublishToDiscoveryFeed', () => {
   });
 
   it('returns true for photo logs when opted in', () => {
-    expect(shouldPublishToDiscoveryFeed(baseLocation)).toBe(true);
+    const profile: UserProfile = { name: 'Traveler', bio: '', travelStyle: [], bucketList: [], publishToDiscoveryFeed: true };
+    expect(shouldPublishToDiscoveryFeed(baseLocation, profile)).toBe(true);
+  });
+
+  it('stays private for someone who has never chosen', () => {
+    expect(shouldPublishToDiscoveryFeed(baseLocation)).toBe(false);
   });
 });
 

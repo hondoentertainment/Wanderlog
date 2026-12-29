@@ -54,10 +54,10 @@ export class ErrorBoundary extends React.Component<Props, State> {
                         </button>
 
                         <details className="mt-6 text-left">
-                            <summary className="text-[#567] text-xs cursor-pointer hover:text-[#9ab]">
+                            <summary className="text-[#9ab] text-xs cursor-pointer hover:text-[#9ab]">
                                 Technical Details
                             </summary>
-                            <div className="mt-2 p-3 bg-[#14181c] rounded text-[10px] text-red-400 font-mono overflow-auto max-h-32">
+                            <div className="mt-2 p-3 bg-[#14181c] rounded text-xs text-red-400 font-mono overflow-auto max-h-32">
                                 <p>{this.state.error?.toString()}</p>
                             </div>
                         </details>

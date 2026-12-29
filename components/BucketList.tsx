@@ -5,9 +5,11 @@ interface BucketListProps {
     items: string[];
     onAdd: (item: string) => void;
     onRemove: (item: string) => void;
+    onVisited: (item: string) => void;
+    onOpenShared: () => void;
 }
 
-export const BucketList: React.FC<BucketListProps> = ({ items, onAdd, onRemove }) => {
+export const BucketList: React.FC<BucketListProps> = ({ items, onAdd, onRemove, onVisited, onOpenShared }) => {
     const [newItem, setNewItem] = useState('');
 
     const handleAdd = () => {
@@ -20,8 +22,8 @@ export const BucketList: React.FC<BucketListProps> = ({ items, onAdd, onRemove }
     return (
         <div className="space-y-8">
             <div className="flex items-center justify-between border-b border-[#2c3440] pb-2">
-                <h2 className="text-sm font-black text-[#9ab] uppercase tracking-widest">Bucket List</h2>
-                <span className="text-[10px] font-black text-[#567] uppercase">{items.length} destinations</span>
+                <h2 className="text-3xl font-black text-white tracking-tight">Bucket list</h2>
+                <Button variant="ghost" onClick={onOpenShared}>Shared lists</Button>
             </div>
 
             {/* Add new item */}
@@ -32,7 +34,7 @@ export const BucketList: React.FC<BucketListProps> = ({ items, onAdd, onRemove }
                     onChange={(e) => setNewItem(e.target.value)}
                     onKeyDown={(e) => e.key === 'Enter' && handleAdd()}
                     placeholder="Add a dream destination..."
-                    className="flex-1 bg-[#2c3440] px-4 py-3 rounded-sm text-sm font-medium text-white placeholder-[#567] outline-none focus:ring-2 focus:ring-[#00e054]/50"
+                    className="flex-1 bg-[#2c3440] px-4 py-3 rounded-sm text-sm font-medium text-white placeholder-[#9ab] outline-none focus:ring-2 focus:ring-[#00e054]/50"
                 />
                 <Button variant="primary" onClick={handleAdd} disabled={!newItem.trim()}>
                     <i className="fas fa-plus"></i> Add
@@ -53,17 +55,18 @@ export const BucketList: React.FC<BucketListProps> = ({ items, onAdd, onRemove }
                             </div>
                             <button
                                 onClick={() => onRemove(item)}
-                                className="text-[#567] hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all"
-                                title="Remove from bucket list"
+                                className="w-8 h-8 shrink-0 text-[#9ab] hover:text-red-400"
+                                aria-label={`Remove ${item}`}
                             >
                                 <i className="fas fa-times"></i>
                             </button>
                         </div>
+                        <Button variant="ghost" size="sm" className="mt-3" onClick={() => onVisited(item)}>I went here</Button>
                     </div>
                 )) : (
                     <div className="col-span-full py-16 text-center border border-dashed border-[#2c3440] rounded">
                         <i className="fas fa-globe-americas text-[#2c3440] text-4xl mb-4"></i>
-                        <p className="text-[#567] text-sm font-bold uppercase tracking-widest">No destinations yet</p>
+                        <p className="text-[#9ab] text-sm font-bold uppercase tracking-widest">No destinations yet</p>
                         <p className="text-[#456] text-xs mt-2">Add your dream travel destinations above!</p>
                     </div>
                 )}

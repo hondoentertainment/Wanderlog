@@ -30,7 +30,7 @@ export const MeshNetworkP2P: React.FC<MeshNetworkP2PProps> = ({ squad, onClose }
 
         // Simulate peer discovery around the center node for visual representation
         const nodes = (squad.members || []).map((m, i) => ({
-            id: m.uid || `temp-${i}`,
+            id: `temp-${i}`,
             name: (m.name || 'Peer').split(' ')[0],
             style: m.style,
             distance: Math.random() * 80 + 30, // 30 to 110 radius
@@ -89,7 +89,7 @@ export const MeshNetworkP2P: React.FC<MeshNetworkP2PProps> = ({ squad, onClose }
                         Wanderlog P2P Protocol Active
                     </p>
                 </div>
-                <button onClick={onClose} className="w-12 h-12 rounded-full bg-[#1b2228] border border-[#2c3440] text-[#567] hover:text-[#00e054] transition-colors flex items-center justify-center">
+                <button onClick={onClose} className="w-12 h-12 rounded-full bg-[#1b2228] border border-[#2c3440] text-[#9ab] hover:text-[#00e054] transition-colors flex items-center justify-center">
                     <i className="fas fa-times text-xl"></i>
                 </button>
             </div>
@@ -109,7 +109,7 @@ export const MeshNetworkP2P: React.FC<MeshNetworkP2PProps> = ({ squad, onClose }
 
                 {/* Center Node (Host) */}
                 <div className="absolute w-6 h-6 bg-white rounded-full shadow-[0_0_20px_#fff] z-10 flex items-center justify-center border-4 border-[#00e054]">
-                    <div className="absolute top-full mt-3 bg-[#1b2228] px-3 py-1.5 rounded-sm text-[10px] font-black uppercase tracking-widest text-white border border-[#2c3440] shadow-xl whitespace-nowrap">
+                    <div className="absolute top-full mt-3 bg-[#1b2228] px-3 py-1.5 rounded-sm text-xs font-black uppercase tracking-widest text-white border border-[#2c3440] shadow-xl whitespace-nowrap">
                         You (Host)
                     </div>
                 </div>
@@ -134,8 +134,8 @@ export const MeshNetworkP2P: React.FC<MeshNetworkP2PProps> = ({ squad, onClose }
                                 <div className={`w-4 h-4 rounded-full shadow-lg border-2 ${node.connected ? 'bg-[#00e054] border-white shadow-[0_0_20px_rgba(0,224,84,0.8)]' : 'bg-[#1b2228] border-[#567] animate-pulse'}`}></div>
 
                                 <div className="absolute top-5 left-1/2 -translate-x-1/2 bg-[#0a0a0b] border border-[#2c3440] px-3 py-1.5 rounded shadow-2xl text-center min-w-[80px]">
-                                    <p className={`text-[10px] font-black uppercase tracking-tight ${node.connected ? 'text-white' : 'text-[#567]'}`}>{node.name}</p>
-                                    <p className="text-[8px] text-[#00e054] uppercase font-mono mt-0.5 tracking-widest">{node.connected ? '✓ SYNCED' : 'AWAITING...'}</p>
+                                    <p className={`text-xs font-black uppercase tracking-tight ${node.connected ? 'text-white' : 'text-[#9ab]'}`}>{node.name}</p>
+                                    <p className="text-xs text-[#00e054] uppercase font-mono mt-0.5 tracking-widest">{node.connected ? '✓ SYNCED' : 'AWAITING...'}</p>
                                 </div>
                             </div>
                         </div>
@@ -146,7 +146,7 @@ export const MeshNetworkP2P: React.FC<MeshNetworkP2PProps> = ({ squad, onClose }
             {/* Sync Progress Timeline */}
             <div className="absolute bottom-12 w-full max-w-lg px-8 flex flex-col items-center">
                 <div className="w-full flex justify-between tracking-widest uppercase mb-3 text-xs font-black">
-                    <span className="text-[#567]">Mesh Data Ledger</span>
+                    <span className="text-[#9ab]">Mesh Data Ledger</span>
                     <span className="text-[#00e054] drop-shadow-[0_0_8px_rgba(0,224,84,0.5)]">{syncProgress}%</span>
                 </div>
                 <div className="w-full h-1.5 bg-[#2c3440] rounded-full overflow-hidden mb-4">
@@ -154,12 +154,12 @@ export const MeshNetworkP2P: React.FC<MeshNetworkP2PProps> = ({ squad, onClose }
                 </div>
                 <div className="flex gap-4">
                     {syncProgress < 100 ? (
-                        <span className="text-[#567] text-[10px] uppercase tracking-widest font-black animate-pulse flex items-center gap-2">
+                        <span className="text-[#9ab] text-xs uppercase tracking-widest font-black animate-pulse flex items-center gap-2">
                             <i className="fas fa-spinner fa-spin text-[#00e054]"></i>
                             Negotiating WebRTC Tunnels...
                         </span>
                     ) : (
-                        <span className="text-[#00e054] text-[10px] uppercase tracking-widest font-black flex items-center gap-2">
+                        <span className="text-[#00e054] text-xs uppercase tracking-widest font-black flex items-center gap-2">
                             <i className="fas fa-check-double drop-shadow-[0_0_5px_rgba(0,224,84,0.5)]"></i>
                             Decentralized Ledger Verified. Safe to roam.
                         </span>

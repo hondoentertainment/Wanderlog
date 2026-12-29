@@ -1,28 +1,29 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('Squad and navigation', () => {
-  test('opens Squad hub from main nav', async ({ page }) => {
-    await page.goto('/');
-    await expect(page.locator('#main-search-input')).toBeVisible({ timeout: 20000 });
+test('a guest can plan a squad trip and split its costs', async ({ page, isMobile }) => {
+  await page.goto('/');
+  await page.getByTestId(isMobile ? 'mobile-nav-squad' : 'nav-squad').click();
+  await expect(page.getByTestId('squad-hub')).toBeVisible();
 
-    await page.getByTestId('nav-squad').click();
-    await expect(page.getByTestId('squad-hub')).toBeVisible({ timeout: 15000 });
-    await expect(page.getByRole('button', { name: /join squad/i })).toBeVisible();
-  });
-});
+  await page.getByRole('button', { name: 'Start a squad' }).first().click();
+  await page.getByPlaceholder(/trip name|name/i).first().fill('Lisbon with friends');
+  await page.getByPlaceholder(/destination|where/i).first().fill('Lisbon');
+  await page.getByRole('button', { name: 'Create squad' }).click();
+  await page.getByText('Lisbon with friends').first().click();
 
-test.describe('Join code utilities', () => {
-  test('legacy join codes without squadId still parse name and destination', async ({ page }) => {
-    const legacy = btoa(JSON.stringify({ name: 'Tokyo Trip', destination: 'Japan' }));
-    const parsed = await page.evaluate((code) => {
-      try {
-        const p = JSON.parse(atob(code.trim()));
-        return { squadId: p.squadId || '', name: p.name, destination: p.destination };
-      } catch {
-        return null;
-      }
-    }, legacy);
+  await page.getByLabel('Add a person').fill('Ana');
+  await page.getByLabel('Add a person').press('Enter');
+  await page.getByLabel('Add a person').fill('Ben');
+  await page.getByLabel('Add a person').press('Enter');
+  await page.getByLabel('Add an activity').fill('Tram 28');
+  await page.getByLabel('Add an activity').press('Enter');
+  await expect(page.getByText('Tram 28')).toBeVisible();
 
-    expect(parsed).toEqual({ squadId: '', name: 'Tokyo Trip', destination: 'Japan' });
-  });
+  await page.getByRole('button', { name: 'Costs' }).click();
+  await page.getByLabel('What was it for?').fill('Dinner');
+  await page.getByLabel('Amount').fill('60');
+  await page.getByLabel('Who paid?').selectOption('Ana');
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(page.getByText('Dinner')).toBeVisible();
+  await expect(page.getByText(/Ben/).filter({ hasText: /Ana/ }).first()).toBeVisible();
 });

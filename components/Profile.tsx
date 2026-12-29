@@ -1,9 +1,10 @@
 
-import React, { useState, useMemo, Suspense, lazy } from 'react';
-import { UserProfile } from '../types';
+import React, { useState, useMemo, useRef, Suspense, lazy } from 'react';
+import { StorageData, UserProfile } from '../types';
 import { Button } from './Button';
-import { StarRating } from './StarRating';
+import { downloadBackup, fromBackup } from '../services/backup';
 import { exportService } from '../services/exportService';
+import { mergeTravelData } from '../services/mergeData';
 import { TravelLocation } from '../types';
 import { useToast } from './Toast';
 import { useAuth } from '../contexts/AuthContext';
@@ -19,7 +20,10 @@ interface ProfileProps {
   profile: UserProfile;
   locations: TravelLocation[];
   onUpdate: (profile: UserProfile) => void;
-  onOpenCreatorHub?: () => void;
+  /** Everything the person has logged, for backups */
+  data: StorageData;
+  onRestore: (data: StorageData) => void;
+  onSignIn: () => void;
   companionFilter?: CompanionType | null;
   onCompanionFilterChange?: (companion: CompanionType | null) => void;
 }
@@ -38,7 +42,9 @@ export const Profile: React.FC<ProfileProps> = ({
   profile,
   locations,
   onUpdate,
-  onOpenCreatorHub,
+  data,
+  onRestore,
+  onSignIn,
   companionFilter,
   onCompanionFilterChange,
 }) => {
@@ -46,7 +52,6 @@ export const Profile: React.FC<ProfileProps> = ({
   const { user, logout, deleteAccount } = useAuth();
   const [isEditing, setIsEditing] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
-  const [name, setName] = useState(profile.name);
   const [isDeleting, setIsDeleting] = useState(false);
   const [newBucketItem, setNewBucketItem] = useState('');
   const [styleSearch, setStyleSearch] = useState('');
@@ -59,15 +64,30 @@ export const Profile: React.FC<ProfileProps> = ({
     customTravelStyles: profile.customTravelStyles || []
   });
 
+  const backupInput = useRef<HTMLInputElement>(null);
+
+  const handleRestore = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    const backup = fromBackup(await file.text());
+    if (!backup) {
+      showToast('That file is not a Wanderlog backup.', 'error');
+      return;
+    }
+    const merged = mergeTravelData(data, backup);
+    onRestore(merged);
+    const added = merged.locations.length - data.locations.length;
+    showToast(added > 0 ? `${added} ${added === 1 ? 'place' : 'places'} restored` : 'Everything in that backup is already here', 'success');
+  };
+
   const handleSave = () => {
     onUpdate(editedProfile);
     setIsEditing(false);
   };
 
   const handleLogout = async () => {
-    if (confirm("Log out of WanderLog?")) {
-      await logout();
-    }
+    await logout();
   };
 
   const handleExportResume = async () => {
@@ -77,7 +97,7 @@ export const Profile: React.FC<ProfileProps> = ({
       if (profileContent) {
         // Wait a beat for the hidden resume to render if needed
         await new Promise(resolve => setTimeout(resolve, 500));
-        await exportService.generateTravelResume(profile, locations, 'resume-export-container');
+        await exportService.generateTravelResume(profile, 'resume-export-container');
         showToast('Travel resume exported successfully!', 'success');
       } else {
         throw new Error('Profile content not found for export.');
@@ -170,46 +190,48 @@ export const Profile: React.FC<ProfileProps> = ({
       <div id="profile-content" className="bg-[#1b2228] border border-[#2c3440] rounded-sm overflow-hidden animate-in fade-in slide-in-from-bottom-2 duration-300">
         <div className="h-80 bg-[#14181c] relative overflow-hidden flex items-center justify-center">
           {showGlobe ? (
-            <Suspense fallback={<div className="h-full flex items-center justify-center text-[#567] text-[10px] font-black uppercase tracking-widest">Loading globe…</div>}>
+            <Suspense fallback={<div className="h-full flex items-center justify-center text-[#9ab] text-xs font-black uppercase tracking-widest">Loading globe…</div>}>
               <GlobeView locations={locations} />
             </Suspense>
           ) : (
             <button
               type="button"
               onClick={() => setShowGlobe(true)}
-              className="px-6 py-4 border border-dashed border-[#2c3440] rounded-xl text-[#567] hover:text-[#00e054] hover:border-[#00e054]/40 text-[10px] font-black uppercase tracking-widest transition-all"
+              className="px-6 py-4 border border-dashed border-[#2c3440] rounded-xl text-[#9ab] hover:text-[#00e054] hover:border-[#00e054]/40 text-xs font-black uppercase tracking-widest transition-all"
             >
               <i className="fas fa-globe-americas mr-2" />
               Load 3D travel globe
             </button>
           )}
         </div>
-        <div className="px-8 pb-10 relative">
-          <div className="flex justify-between items-end -mt-16 mb-8 relative z-10">
+        <div className="px-5 sm:px-8 pb-10 relative">
+          <div className="flex flex-wrap justify-between items-end gap-4 -mt-16 mb-8 relative z-10">
             <div className="w-32 h-32 rounded border-4 border-[#1b2228] bg-[#2c3440] flex items-center justify-center text-white text-5xl font-black shadow-2xl">
               {profile.name.charAt(0)}
             </div>
-            <div className="flex gap-2">
-              <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-2">
                 {!isEditing && (
                   <Button variant="ghost" onClick={handleExportResume} isLoading={isExporting} className="border border-[#40bcf4]/30 text-[#40bcf4] hover:bg-[#40bcf4]/10">
-                    <i className="fas fa-file-pdf mr-2"></i> DOWNLOAD RESUME
+                    <i className="fas fa-file-pdf mr-2"></i> Travel resume (PDF)
                   </Button>
                 )}
                 <Button variant="secondary" onClick={() => setIsEditing(!isEditing)}>
-                  {isEditing ? 'CANCEL' : 'EDIT PROFILE'}
+                  Edit profile
                 </Button>
               </div>
-              <Button variant="ghost" onClick={handleLogout} className="border border-[#2c3440] hover:bg-red-500/10 hover:text-red-500 transition-all">
-                Logout
-              </Button>
+              {user ? (
+                <Button variant="ghost" onClick={handleLogout}>Sign out</Button>
+              ) : (
+                <Button onClick={onSignIn}>Sign in</Button>
+              )}
             </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
             <div className="md:col-span-2 space-y-6">
               <div>
-                <h1 className="text-4xl md:text-5xl font-black text-white tracking-tighter uppercase italic drop-shadow-lg">{profile.name} <span className="text-[#00e054] font-normal not-italic opacity-30">x</span> Travel Muse</h1>
+                <h1 className="text-4xl md:text-5xl font-black text-white tracking-tighter uppercase italic drop-shadow-lg">{profile.name}</h1>
               </div>
 
               <div className="pt-6 mt-6">
@@ -222,51 +244,54 @@ export const Profile: React.FC<ProfileProps> = ({
                 onFilterChange={onCompanionFilterChange}
               />
 
-              <PrivacySettings profile={profile} onProfileChange={onUpdate} />
+              {user && <PrivacySettings profile={profile} onProfileChange={onUpdate} />}
+
+              <section className="space-y-3 border border-[#2c3440] rounded-lg p-6">
+                <h3 className="text-sm font-bold text-white">Your data</h3>
+                <p className="text-sm text-[#9ab]">
+                  {user
+                    ? 'Saved to your account. A backup file is a second copy you keep.'
+                    : 'Saved in this browser only. Sign in or keep a backup file so clearing the browser does not lose it.'}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <Button variant="secondary" onClick={() => downloadBackup(data)}>Download backup</Button>
+                  <Button variant="ghost" onClick={() => backupInput.current?.click()}>Restore backup</Button>
+                </div>
+                <input
+                  ref={backupInput}
+                  type="file"
+                  accept="application/json,.json"
+                  aria-label="Backup file"
+                  onChange={handleRestore}
+                  className="hidden"
+                />
+              </section>
 
               <div className="pt-6 border-t border-[#2c3440]">
-                <h3 className="text-[10px] font-black text-[#567] uppercase tracking-widest mb-4">Travel Styles</h3>
+                <h3 className="text-xs font-black text-[#9ab] uppercase tracking-widest mb-4">Travel Styles</h3>
                 <div className="flex flex-wrap gap-2">
                   {profile.travelStyle.length > 0 ? profile.travelStyle.map(style => (
-                    <span key={style} className="bg-[#2c3440] text-white px-3 py-1 rounded-sm text-[10px] font-black uppercase tracking-tighter border border-white/5">
+                    <span key={style} className="bg-[#2c3440] text-white px-3 py-1 rounded-sm text-xs font-black uppercase tracking-tighter border border-white/5">
                       {style}
                     </span>
                   )) : (
-                    <p className="text-[10px] text-[#567] italic font-black uppercase tracking-widest">No styles selected</p>
+                    <p className="text-xs text-[#9ab] italic font-black uppercase tracking-widest">No styles selected</p>
                   )}
                 </div>
               </div>
 
-              {/* Creator Hub Teaser (Phase 7 SaaS) */}
-              {onOpenCreatorHub && (
-                <div
-                  className="mt-8 bg-gradient-to-r from-[#FBD315]/10 to-[#bc1888]/10 border border-[#FBD315]/30 rounded-xl p-6 flex items-center justify-between group hover:border-[#FBD315] hover:shadow-[0_0_20px_rgba(251,211,21,0.2)] transition-all cursor-pointer"
-                  onClick={onOpenCreatorHub}
-                >
-                  <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 rounded-full bg-[#14181c] flex items-center justify-center border border-[#FBD315] shadow-[0_0_10px_rgba(251,211,21,0.5)] group-hover:scale-110 transition-transform">
-                      <i className="fas fa-crown text-xl text-[#FBD315]"></i>
-                    </div>
-                    <div>
-                      <h4 className="text-white text-sm font-black uppercase tracking-widest">Wanderlog Pro</h4>
-                      <p className="text-[#9ab] text-[10px] mt-1 font-bold">Monetize your Travel DNA & sell itineraries.</p>
-                    </div>
-                  </div>
-                  <Button variant="secondary" className="!text-[10px] bg-[#FBD315] text-[#14181c] hover:bg-[#ffe340] hover:text-black font-black border-none" onClick={onOpenCreatorHub}>Go Pro</Button>
-                </div>
-              )}
             </div>
 
             <div className="space-y-6">
-              <h3 className="text-[10px] font-black text-[#567] uppercase tracking-widest border-b border-[#2c3440] pb-2">Bucket List</h3>
+              <h3 className="text-xs font-black text-[#9ab] uppercase tracking-widest border-b border-[#2c3440] pb-2">Bucket List</h3>
               <div className="space-y-3">
                 {profile.bucketList.length > 0 ? profile.bucketList.map((item, idx) => (
                   <div key={idx} className="flex items-center gap-3 group">
-                    <i className="fas fa-bookmark text-[#ff8000] text-[10px]"></i>
+                    <i className="fas fa-bookmark text-[#ff8000] text-xs"></i>
                     <span className="text-xs font-bold text-white tracking-tight">{item}</span>
                   </div>
                 )) : (
-                  <p className="text-[10px] text-[#567] italic font-black uppercase tracking-widest">No goals set yet</p>
+                  <p className="text-xs text-[#9ab] italic font-black uppercase tracking-widest">No goals set yet</p>
                 )}
               </div>
             </div>
@@ -286,7 +311,7 @@ export const Profile: React.FC<ProfileProps> = ({
       <div className="flex justify-between items-start">
         <div className="flex items-center gap-6">
           <h2 className="text-lg font-black text-white tracking-widest uppercase">Profile Settings</h2>
-          <button onClick={() => setIsEditing(false)} className="text-[#567] hover:text-white transition-colors">
+          <button onClick={() => setIsEditing(false)} className="text-[#9ab] hover:text-white transition-colors">
             <i className="fas fa-times text-xl"></i>
           </button>
         </div>
@@ -294,7 +319,7 @@ export const Profile: React.FC<ProfileProps> = ({
 
       <div className="space-y-6">
         <div className="space-y-2">
-          <label className="text-[10px] font-black text-[#9ab] uppercase tracking-widest block">Display Name</label>
+          <label className="text-xs font-black text-[#9ab] uppercase tracking-widest block">Display Name</label>
           <input
             type="text"
             value={editedProfile.name}
@@ -303,7 +328,7 @@ export const Profile: React.FC<ProfileProps> = ({
           />
         </div>
         <div className="space-y-2">
-          <label className="text-[10px] font-black text-[#9ab] uppercase tracking-widest block">Biography</label>
+          <label className="text-xs font-black text-[#9ab] uppercase tracking-widest block">Biography</label>
           <textarea
             rows={3}
             value={editedProfile.bio}
@@ -314,15 +339,15 @@ export const Profile: React.FC<ProfileProps> = ({
 
         <div className="space-y-6 pt-4 border-t border-[#2c3440]">
           <div className="flex items-center justify-between">
-            <h3 className="text-[10px] font-black text-[#9ab] uppercase tracking-widest">Travel Discovery Styles</h3>
-            <span className="text-[8px] font-bold text-[#567] uppercase tracking-tighter">Influences AI Suggestions</span>
+            <h3 className="text-xs font-black text-[#9ab] uppercase tracking-widest">Travel Discovery Styles</h3>
+            <span className="text-xs font-bold text-[#9ab] uppercase tracking-tighter">Influences AI Suggestions</span>
           </div>
 
           {/* Custom Style Addition */}
           <div className="space-y-3 bg-[#14181c] p-4 rounded-sm border border-[#2c3440]">
             <div className="flex items-center justify-between mb-2">
-              <label className="text-[9px] font-black text-[#567] uppercase tracking-widest block">Add Your Own Styles (Max 5)</label>
-              <span className="text-[9px] font-bold text-[#456]">{(editedProfile.customTravelStyles || []).length}/5</span>
+              <label className="text-xs font-black text-[#9ab] uppercase tracking-widest block">Add Your Own Styles (Max 5)</label>
+              <span className="text-xs font-bold text-[#456]">{(editedProfile.customTravelStyles || []).length}/5</span>
             </div>
             <div className="flex gap-2">
               <input
@@ -330,7 +355,7 @@ export const Profile: React.FC<ProfileProps> = ({
                 value={customStyleInput}
                 onChange={(e) => setCustomStyleInput(e.target.value)}
                 placeholder="e.g. Astro-Tourism"
-                className="flex-grow bg-[#2c3440] px-3 py-2 rounded-sm text-[11px] font-bold text-white outline-none focus:ring-1 focus:ring-[#456]"
+                className="flex-grow bg-[#2c3440] px-3 py-2 rounded-sm text-xs font-bold text-white outline-none focus:ring-1 focus:ring-[#456]"
                 disabled={(editedProfile.customTravelStyles || []).length >= 5}
               />
               <Button
@@ -345,9 +370,9 @@ export const Profile: React.FC<ProfileProps> = ({
             <div className="flex flex-wrap gap-1.5 mt-2">
               {(editedProfile.customTravelStyles || []).map(style => (
                 <div key={style} className="flex items-center gap-1 bg-[#00c030]/10 border border-[#00c030]/30 px-2 py-0.5 rounded-sm">
-                  <span className="text-[9px] font-black text-[#00c030] uppercase tracking-tighter">{style}</span>
+                  <span className="text-xs font-black text-[#00c030] uppercase tracking-tighter">{style}</span>
                   <button onClick={() => removeCustomStyle(style)} className="text-[#00c030] hover:text-white transition-colors">
-                    <i className="fas fa-times text-[8px]"></i>
+                    <i className="fas fa-times text-xs"></i>
                   </button>
                 </div>
               ))}
@@ -356,24 +381,24 @@ export const Profile: React.FC<ProfileProps> = ({
 
           <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <label className="text-[10px] font-black text-[#9ab] uppercase tracking-widest block">Predefined Styles ({editedProfile.travelStyle.length})</label>
+              <label className="text-xs font-black text-[#9ab] uppercase tracking-widest block">Predefined Styles ({editedProfile.travelStyle.length})</label>
               <button
                 type="button"
                 onClick={clearStyles}
-                className="text-[9px] font-black uppercase text-red-500 hover:text-red-400 transition-colors"
+                className="text-xs font-black uppercase text-red-500 hover:text-red-400 transition-colors"
               >
                 Clear All
               </button>
             </div>
 
             <div className="relative group">
-              <i className="fas fa-filter absolute left-3 top-1/2 -translate-y-1/2 text-[10px] text-[#567]"></i>
+              <i className="fas fa-filter absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#9ab]"></i>
               <input
                 type="text"
                 placeholder="Search styles..."
                 value={styleSearch}
                 onChange={(e) => setStyleSearch(e.target.value)}
-                className="w-full bg-[#2c3440] pl-8 pr-4 py-2 rounded-sm text-[11px] font-bold text-white outline-none focus:ring-1 focus:ring-[#456] mb-2"
+                className="w-full bg-[#2c3440] pl-8 pr-4 py-2 rounded-sm text-xs font-bold text-white outline-none focus:ring-1 focus:ring-[#456] mb-2"
               />
             </div>
 
@@ -383,7 +408,7 @@ export const Profile: React.FC<ProfileProps> = ({
                   key={style}
                   type="button"
                   onClick={() => toggleStyle(style)}
-                  className={`px-3 py-1.5 rounded-sm text-[9px] font-black uppercase tracking-widest transition-all ${editedProfile.travelStyle.includes(style)
+                  className={`px-3 py-1.5 rounded-sm text-xs font-black uppercase tracking-widest transition-all ${editedProfile.travelStyle.includes(style)
                     ? 'bg-[#00c030] text-white'
                     : 'bg-[#2c3440] text-[#9ab] hover:text-white'
                     }`}
@@ -391,33 +416,14 @@ export const Profile: React.FC<ProfileProps> = ({
                   {style}
                 </button>
               )) : (
-                <p className="text-[10px] text-[#567] italic py-2 text-center w-full">No matching styles found</p>
+                <p className="text-xs text-[#9ab] italic py-2 text-center w-full">No matching styles found</p>
               )}
             </div>
           </div>
         </div>
 
         <div className="space-y-4 pt-4 border-t border-[#2c3440]">
-          <label className="text-[10px] font-black text-[#9ab] uppercase tracking-widest block">Zero-UI Data Integrations</label>
-          <div className="bg-[#14181c] p-5 rounded-lg border border-[#2c3440] flex items-center justify-between group hover:border-[#bc1888]/50 transition-colors">
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-full bg-gradient-to-tr from-[#f09433] via-[#e6683c] to-[#bc1888] flex items-center justify-center text-white shadow-lg shadow-[#bc1888]/20 group-hover:scale-110 transition-transform">
-                <i className="fab fa-instagram text-2xl"></i>
-              </div>
-              <div>
-                <h4 className="text-white text-sm font-bold uppercase tracking-widest">Instagram Meta-Sync</h4>
-                <p className="text-[#9ab] text-[10px] mt-0.5 max-w-[200px]">Autonomously build past itineraries via geotagged photo scraping.</p>
-              </div>
-            </div>
-            <Button variant="secondary" onClick={() => {
-              showToast("Authenticating with Meta...", "info");
-              setTimeout(() => showToast("Scraping tags... 3 historical trips added to timeline!", "success"), 2500);
-            }} className="!text-[10px] uppercase font-black tracking-widest"><i className="fas fa-link mr-1"></i> Connect</Button>
-          </div>
-        </div>
-
-        <div className="space-y-4 pt-4 border-t border-[#2c3440]">
-          <label className="text-[10px] font-black text-[#9ab] uppercase tracking-widest block">Bucket List Goals</label>
+          <label className="text-xs font-black text-[#9ab] uppercase tracking-widest block">Bucket List Goals</label>
           <div className="flex gap-2">
             <input
               type="text"
@@ -433,8 +439,8 @@ export const Profile: React.FC<ProfileProps> = ({
             {editedProfile.bucketList.map((item, idx) => (
               <div key={idx} className="flex items-center justify-between bg-[#2c3440] px-4 py-2 rounded-sm group">
                 <span className="text-xs font-bold text-white tracking-tight">{item}</span>
-                <button onClick={() => removeBucketItem(idx)} className="text-[#567] hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all">
-                  <i className="fas fa-trash-alt text-[10px]"></i>
+                <button onClick={() => removeBucketItem(idx)} className="text-[#9ab] hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all">
+                  <i className="fas fa-trash-alt text-xs"></i>
                 </button>
               </div>
             ))}
@@ -443,18 +449,20 @@ export const Profile: React.FC<ProfileProps> = ({
 
         <div className="pt-6 space-y-4">
           <Button variant="primary" className="w-full !py-3" onClick={handleSave}>
-            SAVE PROFILE
+            Save profile
           </Button>
 
+          {user && (
           <div className="pt-4 border-t border-[#2c3440]">
             <button
               onClick={handleDeleteAccount}
               disabled={isDeleting}
-              className="text-[10px] font-black text-red-500/50 hover:text-red-500 uppercase tracking-widest transition-all w-full text-center py-2"
+              className="text-xs font-black text-red-500/50 hover:text-red-500 uppercase tracking-widest transition-all w-full text-center py-2"
             >
               {isDeleting ? 'DELETING DATA...' : 'PERMANENTLY DELETE ACCOUNT & DATA'}
             </button>
           </div>
+          )}
         </div>
       </div>
     </div>

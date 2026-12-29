@@ -61,17 +61,17 @@ export const Recommendations: React.FC<RecommendationsProps> = ({
           <h2 className="text-sm font-black text-[#9ab] uppercase tracking-widest flex items-center gap-2">
             Recommended for you
           </h2>
-          <p className="text-[10px] text-[#567] font-bold mt-1 uppercase tracking-tighter">AI-Ranked based on your mood & profile</p>
+          <p className="text-xs text-[#9ab] font-bold mt-1 uppercase tracking-tighter">AI-Ranked based on your mood & profile</p>
         </div>
 
         <div className="flex items-center gap-2 overflow-x-auto pb-2 md:pb-0">
-          <span className="text-[9px] font-black text-[#567] uppercase mr-2 hidden md:inline">Current Vibe:</span>
+          <span className="text-xs font-black text-[#9ab] uppercase mr-2 hidden md:inline">Current Vibe:</span>
           {VIBES.map(v => (
             <button
               key={v.id}
               onClick={() => setSelectedVibe(selectedVibe === v.id ? undefined : v.id)}
-              className={`whitespace-nowrap px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-widest border transition-all flex items-center gap-2 ${
-                selectedVibe === v.id ? 'bg-[#00e054] border-[#00e054] text-black' : 'bg-transparent border-[#2c3440] text-[#567] hover:text-white'
+              className={`whitespace-nowrap px-3 py-1 rounded-full text-xs font-black uppercase tracking-widest border transition-all flex items-center gap-2 ${
+                selectedVibe === v.id ? 'bg-[#00e054] border-[#00e054] text-black' : 'bg-transparent border-[#2c3440] text-[#9ab] hover:text-white'
               }`}
             >
               <i className={`fas ${v.icon}`}></i> {v.label}
@@ -83,14 +83,14 @@ export const Recommendations: React.FC<RecommendationsProps> = ({
           onClick={fetchRecommendations} 
           isLoading={loading}
           variant="primary"
-          className="!text-[10px] !px-4 !py-2 shrink-0"
+          className="text-xs !px-4 !py-2 shrink-0"
         >
           {recommendations.length > 0 ? 'RERANK' : 'GET SUGGESTIONS'}
         </Button>
       </div>
 
       {error && (
-        <div className="bg-red-950/30 border border-red-900/50 text-red-500 p-4 rounded-sm text-[11px] font-bold uppercase tracking-tight">
+        <div className="bg-red-950/30 border border-red-900/50 text-red-500 p-4 rounded-sm text-xs font-bold uppercase tracking-tight">
           {error}
         </div>
       )}
@@ -103,14 +103,14 @@ export const Recommendations: React.FC<RecommendationsProps> = ({
               <div key={idx} className="bg-[#1b2228] p-5 rounded border border-[#2c3440] flex flex-col h-full group transition-all hover:border-[#456]">
                 <div className="flex justify-between items-start mb-4">
                   <div>
-                    <span className="text-[9px] font-black uppercase text-[#40bcf4] tracking-widest block mb-1">
+                    <span className="text-xs font-black uppercase text-[#40bcf4] tracking-widest block mb-1">
                       {rec.type}
                     </span>
                     <h3 className="text-lg font-black text-white leading-none tracking-tight">
                       {rec.name}
                     </h3>
                   </div>
-                  <div className="bg-[#00e054]/10 text-[#00e054] px-1.5 py-0.5 rounded-sm text-[10px] font-black tracking-tighter">
+                  <div className="bg-[#00e054]/10 text-[#00e054] px-1.5 py-0.5 rounded-sm text-xs font-black tracking-tighter">
                     {rec.suggestedRatingMatch}% Match
                   </div>
                 </div>
@@ -134,7 +134,7 @@ export const Recommendations: React.FC<RecommendationsProps> = ({
       ) : !loading && (
         <div className="py-12 flex flex-col items-center justify-center border border-dashed border-[#2c3440] rounded opacity-30">
           <i className="fas fa-magic text-2xl mb-3"></i>
-          <p className="text-[10px] font-black uppercase tracking-widest">Personalize with your Current Vibe</p>
+          <p className="text-xs font-black uppercase tracking-widest">Personalize with your Current Vibe</p>
         </div>
       )}
     </div>

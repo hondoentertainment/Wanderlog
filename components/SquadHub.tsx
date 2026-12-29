@@ -6,8 +6,9 @@ import { useToast } from './Toast';
 import { collection, addDoc, query, orderBy, onSnapshot, serverTimestamp } from 'firebase/firestore';
 import { db } from '../services/firebaseConfig';
 import { SquadChallenges } from './SquadChallenges';
-import { SquadPayments } from './SquadPayments';
+import { SquadExpenses } from './SquadExpenses';
 import { MeshNetworkP2P } from './MeshNetworkP2P';
+import { demosEnabled } from '../utils/features';
 import { encodeSquadJoinCode } from '../utils/squadJoinCode';
 
 interface SquadHubProps {
@@ -46,7 +47,10 @@ export const SquadHub: React.FC<SquadHubProps> = ({
   const [loadingSuggestions, setLoadingSuggestions] = useState<string | null>(null);
 
   const handleCreate = () => {
-    if (!newTripName || !newTripDest) return;
+    if (!newTripName.trim() || !newTripDest.trim()) {
+      showToast('Give the trip a name and a destination.', 'info');
+      return;
+    }
 
     const id = crypto.randomUUID();
     const trip: SquadTrip = {
@@ -79,8 +83,8 @@ export const SquadHub: React.FC<SquadHubProps> = ({
   };
 
   const addMember = () => {
-    if (!newMemberName) return;
-    setTempMembers([...tempMembers, { name: newMemberName, style: newMemberStyle }]);
+    if (!newMemberName.trim() || tempMembers.some((m) => m.name === newMemberName.trim())) return;
+    setTempMembers([...tempMembers, { name: newMemberName.trim(), style: newMemberStyle }]);
     setNewMemberName('');
   };
 
@@ -88,6 +92,7 @@ export const SquadHub: React.FC<SquadHubProps> = ({
     setLoadingSuggestions(trip.id);
     try {
       const suggestions = await getSquadActivitySuggestions(trip);
+      if (suggestions.length === 0) throw new Error('Jules has no ideas right now. Try again later, or add your own.');
       const updated = { ...trip, items: [...new Set([...trip.items, ...suggestions])] };
       onUpdate(updated);
     } catch (err) {
@@ -97,9 +102,15 @@ export const SquadHub: React.FC<SquadHubProps> = ({
     }
   };
 
+  const confirmDelete = (trip: SquadTrip) => {
+    if (window.confirm(`Remove ${trip.name}? If you started this squad, it goes for everyone.`)) onDelete(trip.id);
+  };
+
   const copyCode = (code: string) => {
-    navigator.clipboard.writeText(code);
-    alert("Join code copied to clipboard!");
+    navigator.clipboard.writeText(code).then(
+      () => showToast('Squad code copied. Send it to your crew.', 'success'),
+      () => showToast('Your browser blocked copying. The code is at the bottom of the squad page.', 'info'),
+    );
   };
 
   const selectedTrip = trips.find(t => t.id === selectedTripId);
@@ -109,19 +120,19 @@ export const SquadHub: React.FC<SquadHubProps> = ({
       <div className="flex justify-between items-center border-b border-[#2c3440] pb-4">
         <div>
           <h2 className="text-sm font-black text-[#9ab] uppercase tracking-widest flex items-center gap-2">
-            Squad Hub
+            Squads
           </h2>
-          <p className="text-[10px] text-[#567] font-bold mt-1 uppercase tracking-tighter italic">Plan bucket-list trips with the crew</p>
+          <p className="text-xs text-[#9ab] font-bold mt-1 ">Plan trips together and split the costs</p>
         </div>
         <div className="flex gap-2">
-          <Button variant="ghost" onClick={() => setIsJoining(true)}>JOIN SQUAD</Button>
-          <Button variant="primary" onClick={() => setIsCreating(true)}>START SQUAD</Button>
+          <Button variant="ghost" onClick={() => setIsJoining(true)}>Join squad</Button>
+          <Button variant="primary" onClick={() => setIsCreating(true)}>Start a squad</Button>
         </div>
       </div>
 
       {isCreating && (
         <div className="bg-[#1b2228] p-6 rounded border border-[#00e054]/30 animate-in slide-in-from-top-4 duration-300">
-          <h3 className="text-white font-black uppercase text-xs mb-4">Launch New Squad Trip</h3>
+          <h3 className="text-white font-black uppercase text-xs mb-4">New squad trip</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
             <input
               placeholder="Trip Name (e.g. Summer in Tokyo)"
@@ -138,16 +149,16 @@ export const SquadHub: React.FC<SquadHubProps> = ({
           </div>
 
           <div className="bg-[#14181c] p-4 rounded mb-4">
-            <label className="text-[9px] font-black uppercase text-[#567] block mb-2">Members & Vibes</label>
+            <label className="text-xs font-black uppercase text-[#9ab] block mb-2">Who is coming</label>
             <div className="flex gap-2 mb-3">
               <input
                 placeholder="Name"
-                className="flex-grow bg-[#2c3440] px-3 py-1.5 rounded-sm text-[11px] text-white"
+                className="flex-grow bg-[#2c3440] px-3 py-1.5 rounded-sm text-xs text-white"
                 value={newMemberName}
                 onChange={(e) => setNewMemberName(e.target.value)}
               />
               <select
-                className="bg-[#2c3440] text-[11px] text-white px-2 rounded-sm outline-none"
+                className="bg-[#2c3440] text-xs text-white px-2 rounded-sm outline-none"
                 value={newMemberStyle}
                 onChange={(e) => setNewMemberStyle(e.target.value)}
               >
@@ -157,11 +168,11 @@ export const SquadHub: React.FC<SquadHubProps> = ({
                 <option>Relaxation</option>
                 <option>Nightlife</option>
               </select>
-              <Button variant="secondary" onClick={addMember}>ADD</Button>
+              <Button variant="secondary" onClick={addMember}>Add</Button>
             </div>
             <div className="flex flex-wrap gap-2">
               {(tempMembers || []).map((m, i) => (
-                <span key={i} className="text-[10px] bg-[#2c3440] text-[#9ab] px-2 py-1 rounded-sm border border-white/5">
+                <span key={i} className="text-xs bg-[#2c3440] text-[#9ab] px-2 py-1 rounded-sm border border-white/5">
                   {m.name} ({m.style})
                 </span>
               ))}
@@ -169,29 +180,28 @@ export const SquadHub: React.FC<SquadHubProps> = ({
           </div>
 
           <div className="flex justify-end gap-3">
-            <Button variant="ghost" onClick={() => setIsCreating(false)}>CANCEL</Button>
-            <Button variant="primary" onClick={handleCreate}>GENERATE JOIN CODE</Button>
+            <Button variant="ghost" onClick={() => setIsCreating(false)}>Cancel</Button>
+            <Button variant="primary" onClick={handleCreate}>Create squad</Button>
           </div>
         </div>
       )}
 
       {isJoining && (
         <div className="bg-[#1b2228] p-6 rounded border border-[#40bcf4]/30 animate-in slide-in-from-top-4 duration-300">
-          <h3 className="text-white font-black uppercase text-xs mb-4 italic">Enter Encrypted Join Code</h3>
+          <h3 className="text-white font-black uppercase text-xs mb-4 italic">Enter a squad code</h3>
           <textarea
             placeholder="Paste squad code here..."
-            className="w-full h-20 bg-[#2c3440] p-4 rounded-sm text-[10px] font-mono text-white outline-none resize-none mb-4"
+            className="w-full h-20 bg-[#2c3440] p-4 rounded-sm text-xs font-mono text-white outline-none resize-none mb-4"
             value={joinCodeInput}
             onChange={(e) => setJoinCodeInput(e.target.value)}
           />
           <div className="flex justify-end gap-3">
-            <Button variant="ghost" onClick={() => setIsJoining(false)}>CANCEL</Button>
-            <Button variant="primary" onClick={handleJoin}>SYNC SQUAD</Button>
+            <Button variant="ghost" onClick={() => setIsJoining(false)}>Cancel</Button>
+            <Button variant="primary" onClick={handleJoin}>Join</Button>
           </div>
         </div>
       )}
 
-      {/* Selected Trip Detail View with Chat */}
       {selectedTrip ? (
         <SquadTripDetail
           trip={selectedTrip}
@@ -200,7 +210,7 @@ export const SquadHub: React.FC<SquadHubProps> = ({
           userAvatar={userAvatar}
           onBack={() => setSelectedTripId(null)}
           onUpdate={onUpdate}
-          onDelete={onDelete}
+          onDelete={() => confirmDelete(selectedTrip)}
           onGenerateAI={() => generateAIActivities(selectedTrip)}
           isGeneratingAI={loadingSuggestions === selectedTrip.id}
           onCopyCode={() => copyCode(selectedTrip.joinCode)}
@@ -210,28 +220,32 @@ export const SquadHub: React.FC<SquadHubProps> = ({
           {trips.length > 0 ? trips.map(trip => (
             <div
               key={trip.id}
+              role="link"
+              tabIndex={0}
+              onKeyDown={(e) => e.key === 'Enter' && e.target === e.currentTarget && setSelectedTripId(trip.id)}
               className="bg-[#1b2228] border border-[#2c3440] rounded flex flex-col hover:border-[#456] transition-all group cursor-pointer"
               onClick={() => setSelectedTripId(trip.id)}
             >
               <div className="p-5 border-b border-[#2c3440] flex justify-between items-start">
                 <div>
                   <h3 className="text-white font-black uppercase text-sm tracking-tighter">{trip.name}</h3>
-                  <p className="text-[10px] text-[#40bcf4] font-black tracking-widest mt-1 uppercase">{trip.destination}</p>
+                  <p className="text-xs text-[#40bcf4] font-black tracking-widest mt-1 uppercase">{trip.destination}</p>
                 </div>
                 <button
-                  onClick={(e) => { e.stopPropagation(); onDelete(trip.id); }}
-                  className="text-[#567] hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"
+                  onClick={(e) => { e.stopPropagation(); confirmDelete(trip); }}
+                  className="text-[#9ab] hover:text-red-500 w-8 h-8 shrink-0"
+                  aria-label={`Delete ${trip.name}`}
                 >
-                  <i className="fas fa-trash text-[10px]"></i>
+                  <i className="fas fa-trash text-xs" aria-hidden="true"></i>
                 </button>
               </div>
 
               <div className="p-5 flex-grow space-y-4">
                 <div>
-                  <span className="text-[9px] font-black text-[#567] uppercase block mb-2 tracking-widest">Squad Members</span>
+                  <span className="text-xs font-black text-[#9ab] uppercase block mb-2 tracking-widest">Squad Members</span>
                   <div className="flex flex-wrap gap-1.5">
                     {(trip.members || []).map((m, i) => (
-                      <span key={i} className="text-[8px] font-black uppercase px-2 py-0.5 bg-[#14181c] text-[#9ab] border border-white/5 rounded-full" title={m.style}>
+                      <span key={i} className="text-xs font-black uppercase px-2 py-0.5 bg-[#14181c] text-[#9ab] border border-white/5 rounded-full" title={m.style}>
                         {m.name}
                       </span>
                     ))}
@@ -239,18 +253,18 @@ export const SquadHub: React.FC<SquadHubProps> = ({
                 </div>
 
                 <div>
-                  <span className="text-[9px] font-black text-[#567] uppercase block mb-2 tracking-widest">Planned Activities</span>
+                  <span className="text-xs font-black text-[#9ab] uppercase block mb-2 tracking-widest">Planned Activities</span>
                   <div className="space-y-1.5">
                     {(trip.items || []).length > 0 ? (trip.items || []).slice(0, 3).map((it, i) => (
-                      <div key={i} className="text-[11px] text-[#def] font-medium flex items-center gap-2">
-                        <i className="fas fa-check text-[8px] text-[#00e054]"></i>
+                      <div key={i} className="text-xs text-[#def] font-medium flex items-center gap-2">
+                        <i className="fas fa-check text-xs text-[#00e054]"></i>
                         {it}
                       </div>
                     )) : (
-                      <p className="text-[10px] text-[#567] italic uppercase">List is empty</p>
+                      <p className="text-xs text-[#9ab] ">Nothing planned yet</p>
                     )}
                     {trip.items.length > 3 && (
-                      <p className="text-[10px] text-[#567]">+{trip.items.length - 3} more</p>
+                      <p className="text-xs text-[#9ab]">+{trip.items.length - 3} more</p>
                     )}
                   </div>
                 </div>
@@ -264,17 +278,17 @@ export const SquadHub: React.FC<SquadHubProps> = ({
                   isLoading={loadingSuggestions === trip.id}
                 >
                   <i className="fas fa-wand-magic-sparkles text-[#ff8000] group-hover/magic:scale-125 transition-transform"></i>
-                  <span className="text-[10px] font-black tracking-widest">CONSULT SQUAD MUSE</span>
+                  <span className="text-xs font-black tracking-widest">Ask Jules for ideas</span>
                 </Button>
-                <Button variant="secondary" className="w-full !text-[9px]" onClick={(e) => { e.stopPropagation(); copyCode(trip.joinCode); }}>
-                  <i className="fas fa-copy"></i> SHARE JOIN CODE
+                <Button variant="secondary" className="w-full text-xs" onClick={(e) => { e.stopPropagation(); copyCode(trip.joinCode); }}>
+                  <i className="fas fa-copy"></i> Copy squad code
                 </Button>
               </div>
             </div>
           )) : (
-            <div className="col-span-full py-16 text-center border border-dashed border-[#2c3440] opacity-30">
+            <div className="col-span-full py-16 text-center border border-dashed border-[#2c3440] text-[#9ab]">
               <i className="fas fa-users text-2xl mb-3"></i>
-              <p className="text-[10px] font-black uppercase tracking-widest">No Squads Active</p>
+              <p className="text-sm">No squads yet. Start one to plan a trip and split its costs.</p>
             </div>
           )}
         </div>
@@ -309,8 +323,28 @@ const SquadTripDetail: React.FC<SquadTripDetailProps> = ({
   isGeneratingAI,
   onCopyCode,
 }) => {
+  const { showToast } = useToast();
   const [activeTab, setActiveTab] = useState<'activities' | 'chat' | 'challenges' | 'payments'>('activities');
   const [showMesh, setShowMesh] = useState(false);
+  const [newActivity, setNewActivity] = useState('');
+  const [newPerson, setNewPerson] = useState('');
+
+  const addActivity = (event: React.FormEvent) => {
+    event.preventDefault();
+    const activity = newActivity.trim();
+    if (activity && !trip.items.includes(activity)) onUpdate({ ...trip, items: [...trip.items, activity] });
+    setNewActivity('');
+  };
+
+  const addPerson = (event: React.FormEvent) => {
+    event.preventDefault();
+    const name = newPerson.trim();
+    // Costs are tracked by name, so each person needs their own.
+    if (name && !trip.members.some((m) => m.name === name)) {
+      onUpdate({ ...trip, members: [...trip.members, { name, style: 'Adventure' }] });
+    }
+    setNewPerson('');
+  };
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [newMessage, setNewMessage] = useState('');
   const [isSending, setIsSending] = useState(false);
@@ -318,37 +352,51 @@ const SquadTripDetail: React.FC<SquadTripDetailProps> = ({
 
   // Subscribe to chat messages
   useEffect(() => {
-    if (!trip.id) return;
+    if (!trip.id || !userId) return;
 
     const q = query(
       collection(db, 'squadTrips', trip.id, 'chat'),
       orderBy('timestamp', 'asc')
     );
 
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-      const msgs: ChatMessage[] = [];
-      snapshot.forEach((doc) => {
-        const data = doc.data();
-        msgs.push({
-          id: doc.id,
-          userId: data.userId,
-          userName: data.userName,
-          userAvatar: data.userAvatar,
-          content: data.content,
-          timestamp: data.timestamp?.toDate?.()
-            ? data.timestamp.toDate().toISOString()
-            : new Date().toISOString(),
+    let unsubscribe = () => {};
+    let retry: ReturnType<typeof setTimeout>;
+    const listen = (attempt: number) => {
+      unsubscribe = onSnapshot(q, (snapshot) => {
+        const msgs: ChatMessage[] = [];
+        snapshot.forEach((doc) => {
+          const data = doc.data();
+          msgs.push({
+            id: doc.id,
+            userId: data.userId,
+            userName: data.userName,
+            userAvatar: data.userAvatar,
+            content: data.content,
+            timestamp: data.timestamp?.toDate?.()
+              ? data.timestamp.toDate().toISOString()
+              : new Date().toISOString(),
+          });
         });
+        setMessages(msgs);
+      }, (error) => {
+        // A squad opened right after it was made may not have reached the server yet,
+        // and a refused listener never recovers by itself.
+        if (attempt < 5) retry = setTimeout(() => listen(attempt + 1), 500 * 2 ** attempt);
+        else console.error('Squad chat is not available', error);
       });
-      setMessages(msgs);
-    });
+    };
+    listen(0);
 
-    return () => unsubscribe();
-  }, [trip.id]);
+    return () => {
+      clearTimeout(retry);
+      unsubscribe();
+    };
+  }, [trip.id, userId]);
 
   // Auto-scroll to bottom
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const end = messagesEndRef.current;
+    end?.parentElement?.scrollTo({ top: end.offsetTop, behavior: 'smooth' });
   }, [messages]);
 
   const handleSendMessage = async (e: React.FormEvent) => {
@@ -367,6 +415,7 @@ const SquadTripDetail: React.FC<SquadTripDetailProps> = ({
       setNewMessage('');
     } catch (err) {
       console.error('Failed to send message:', err);
+      showToast('Your message was not sent. Try again.', 'error');
     } finally {
       setIsSending(false);
     }
@@ -400,31 +449,33 @@ const SquadTripDetail: React.FC<SquadTripDetailProps> = ({
         <div className="flex items-center gap-3">
           <button
             onClick={onBack}
-            className="w-8 h-8 rounded-full bg-[#2c3440] flex items-center justify-center text-[#567] hover:text-white transition-colors"
+            aria-label="Back to squads"
+            className="w-8 h-8 rounded-full bg-[#2c3440] flex items-center justify-center text-[#9ab] hover:text-white transition-colors"
           >
             <i className="fas fa-arrow-left text-xs" />
           </button>
           <div>
             <h3 className="text-white font-black uppercase text-sm tracking-tighter">{trip.name}</h3>
-            <p className="text-[10px] text-[#40bcf4] font-black tracking-widest uppercase">{trip.destination}</p>
+            <p className="text-xs text-[#40bcf4] font-black tracking-widest uppercase">{trip.destination}</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <button
+          {demosEnabled && <button
             onClick={() => setShowMesh(true)}
-            className="px-3 py-1.5 bg-[#00e054]/10 text-[#00e054] border border-[#00e054]/30 hover:bg-[#00e054] hover:text-[#14181c] text-[10px] font-black uppercase tracking-widest rounded transition-colors hidden sm:block"
+            className="px-3 py-1.5 bg-[#00e054]/10 text-[#00e054] border border-[#00e054]/30 hover:bg-[#00e054] hover:text-[#14181c] text-xs font-black uppercase tracking-widest rounded transition-colors hidden sm:block"
             title="Simulate Zero-Latency Off-Grid Mesh Sync"
           >
             <i className="fas fa-network-wired mr-1 animate-pulse" /> MESH
-          </button>
+          </button>}
           <button
             onClick={onCopyCode}
-            className="px-3 py-1.5 bg-[#2c3440] text-[#9ab] text-[10px] font-bold uppercase rounded hover:bg-[#456] transition-colors"
+            className="px-3 py-1.5 bg-[#2c3440] text-[#9ab] text-xs font-bold uppercase rounded hover:bg-[#456] transition-colors"
           >
             <i className="fas fa-copy mr-1" /> Copy Code
           </button>
           <button
-            onClick={() => onDelete(trip.id)}
+            onClick={() => { onDelete(trip.id); }}
+            aria-label={`Delete ${trip.name}`}
             className="w-8 h-8 rounded bg-red-500/10 text-red-500 flex items-center justify-center hover:bg-red-500/20 transition-colors"
           >
             <i className="fas fa-trash text-xs" />
@@ -438,7 +489,7 @@ const SquadTripDetail: React.FC<SquadTripDetailProps> = ({
           onClick={() => setActiveTab('activities')}
           className={`flex-1 py-3 text-xs font-black uppercase tracking-widest transition-colors ${activeTab === 'activities'
             ? 'text-[#00e054] border-b-2 border-[#00e054]'
-            : 'text-[#567] hover:text-white'
+            : 'text-[#9ab] hover:text-white'
             }`}
         >
           <i className="fas fa-tasks mr-2" /> Activities ({trip.items.length})
@@ -447,19 +498,27 @@ const SquadTripDetail: React.FC<SquadTripDetailProps> = ({
           onClick={() => setActiveTab('challenges')}
           className={`flex-1 py-3 text-xs font-black uppercase tracking-widest transition-colors ${activeTab === 'challenges'
             ? 'text-[#00e054] border-b-2 border-[#00e054]'
-            : 'text-[#567] hover:text-white'
+            : 'text-[#9ab] hover:text-white'
             }`}
         >
           <i className="fas fa-trophy mr-2" /> Goals
         </button>
+        {userId && (
+          <button
+            onClick={() => setActiveTab('chat')}
+            className={`flex-1 py-3 text-xs font-bold transition-colors ${activeTab === 'chat' ? 'text-[#00e054] border-b-2 border-[#00e054]' : 'text-[#9ab] hover:text-white'}`}
+          >
+            <i className="fas fa-comments mr-2" /> Chat
+          </button>
+        )}
         <button
           onClick={() => setActiveTab('payments')}
           className={`flex-1 py-3 text-xs font-black uppercase tracking-widest transition-colors ${activeTab === 'payments'
             ? 'text-[#40bcf4] border-b-2 border-[#40bcf4]'
-            : 'text-[#567] hover:text-white'
+            : 'text-[#9ab] hover:text-white'
             }`}
         >
-          <i className="fas fa-wallet mr-2" /> Ledger
+          <i className="fas fa-wallet mr-2" /> Costs
         </button>
       </div>
 
@@ -469,20 +528,30 @@ const SquadTripDetail: React.FC<SquadTripDetailProps> = ({
           <div className="space-y-4">
             {/* Members */}
             <div>
-              <span className="text-[9px] font-black text-[#567] uppercase block mb-2 tracking-widest">Squad Members</span>
+              <span className="text-xs font-black text-[#9ab] uppercase block mb-2 tracking-widest">Squad Members</span>
               <div className="flex flex-wrap gap-2">
                 {(trip.members || []).map((m, i) => (
-                  <span key={i} className="text-[10px] font-black uppercase px-3 py-1.5 bg-[#14181c] text-[#9ab] border border-white/5 rounded-full" title={m.style}>
-                    {m.name} <span className="text-[#567]">({m.style})</span>
+                  <span key={i} className="text-xs font-black uppercase px-3 py-1.5 bg-[#14181c] text-[#9ab] border border-white/5 rounded-full" title={m.style}>
+                    {m.name} <span className="text-[#9ab]">({m.style})</span>
                   </span>
                 ))}
               </div>
+              <form onSubmit={addPerson} className="flex gap-2 mt-3">
+                <input
+                  aria-label="Add a person"
+                  placeholder="Add a person"
+                  value={newPerson}
+                  onChange={(e) => setNewPerson(e.target.value)}
+                  className="flex-1 min-w-0 bg-[#2c3440] px-3 py-2.5 rounded text-sm text-white"
+                />
+                <Button type="submit" variant="secondary" disabled={!newPerson.trim()}>Add</Button>
+              </form>
             </div>
 
             {/* Activities */}
             <div>
               <div className="flex items-center justify-between mb-3">
-                <span className="text-[9px] font-black text-[#567] uppercase tracking-widest">Planned Activities</span>
+                <span className="text-xs font-black text-[#9ab] uppercase tracking-widest">Planned Activities</span>
                 <Button
                   variant="ghost"
                   size="sm"
@@ -490,19 +559,36 @@ const SquadTripDetail: React.FC<SquadTripDetailProps> = ({
                   isLoading={isGeneratingAI}
                 >
                   <i className="fas fa-wand-magic-sparkles text-[#ff8000] mr-1" />
-                  <span className="text-[10px]">AI Suggest</span>
+                  <span className="text-xs">AI Suggest</span>
                 </Button>
               </div>
 
               <div className="space-y-2">
-                {(trip.items || []).length > 0 ? trip.items.map((it, i) => (
-                  <div key={i} className="flex items-center gap-3 p-3 bg-[#14181c] rounded border border-[#2c3440]">
-                    <i className="fas fa-check text-[#00e054] text-xs" />
-                    <span className="text-sm text-[#def]">{it}</span>
+                <form onSubmit={addActivity} className="flex gap-2">
+                  <input
+                    aria-label="Add an activity"
+                    placeholder="Add an activity"
+                    value={newActivity}
+                    onChange={(e) => setNewActivity(e.target.value)}
+                    className="flex-1 min-w-0 bg-[#2c3440] px-3 py-2.5 rounded text-sm text-white"
+                  />
+                  <Button type="submit" disabled={!newActivity.trim()}>Add</Button>
+                </form>
+                {(trip.items || []).length > 0 ? trip.items.map((it) => (
+                  <div key={it} className="flex items-center justify-between gap-3 pl-3 bg-[#14181c] rounded border border-[#2c3440]">
+                    <span className="text-sm text-[#def] py-3 min-w-0 break-words">{it}</span>
+                    <button
+                      type="button"
+                      aria-label={`Remove ${it}`}
+                      onClick={() => onUpdate({ ...trip, items: trip.items.filter((other) => other !== it) })}
+                      className="w-10 h-10 shrink-0 text-[#9ab] hover:text-red-400"
+                    >
+                      <i className="fas fa-times" aria-hidden="true" />
+                    </button>
                   </div>
                 )) : (
                   <div className="text-center py-8 border-2 border-dashed border-[#2c3440] rounded">
-                    <p className="text-[#567] text-xs">No activities planned yet</p>
+                    <p className="text-[#9ab] text-xs">No activities planned yet</p>
                     <Button
                       variant="ghost"
                       onClick={onGenerateAI}
@@ -519,14 +605,14 @@ const SquadTripDetail: React.FC<SquadTripDetailProps> = ({
 
             {/* Join Code */}
             <div className="mt-6 p-4 bg-[#14181c] rounded border border-[#2c3440]">
-              <span className="text-[9px] font-black text-[#567] uppercase block mb-2 tracking-widest">Join Code</span>
-              <code className="text-[10px] font-mono text-[#40bcf4] break-all">{trip.joinCode}</code>
+              <span className="text-xs font-black text-[#9ab] uppercase block mb-2 tracking-widest">Join Code</span>
+              <code data-testid="squad-code" className="text-xs font-mono text-[#40bcf4] break-all">{trip.joinCode}</code>
             </div>
           </div>
         ) : activeTab === 'challenges' ? (
           <SquadChallenges trip={trip} />
         ) : activeTab === 'payments' ? (
-          <SquadPayments trip={trip} currentUserName={userName} />
+          <SquadExpenses trip={trip} onUpdate={onUpdate} />
         ) : (
           <div className="space-y-4">
             {/* Chat Messages */}
@@ -534,14 +620,14 @@ const SquadTripDetail: React.FC<SquadTripDetailProps> = ({
               {messages.length === 0 ? (
                 <div className="text-center py-12">
                   <i className="fas fa-comments text-4xl text-[#2c3440] mb-4" />
-                  <p className="text-[#567] text-sm">No messages yet</p>
+                  <p className="text-[#9ab] text-sm">No messages yet</p>
                   <p className="text-[#456] text-xs mt-2">Start the conversation!</p>
                 </div>
               ) : (
                 Object.entries(groupedMessages as { [date: string]: ChatMessage[] }).map(([date, msgs]) => (
                   <div key={date}>
                     <div className="flex items-center justify-center mb-4">
-                      <span className="text-[10px] text-[#567] bg-[#14181c] px-3 py-1 rounded-full">{date}</span>
+                      <span className="text-xs text-[#9ab] bg-[#14181c] px-3 py-1 rounded-full">{date}</span>
                     </div>
                     <div className="space-y-3">
                       {msgs.map((msg) => {
@@ -560,11 +646,11 @@ const SquadTripDetail: React.FC<SquadTripDetailProps> = ({
                                 />
                               ) : (
                                 <div className="w-8 h-8 rounded-full bg-[#2c3440] flex items-center justify-center flex-shrink-0">
-                                  <i className="fas fa-user text-[#567] text-xs" />
+                                  <i className="fas fa-user text-[#9ab] text-xs" />
                                 </div>
                               )}
                               <div className={`${isCurrentUser ? 'items-end' : 'items-start'} flex flex-col`}>
-                                <span className="text-[9px] text-[#567] mb-0.5">{msg.userName}</span>
+                                <span className="text-xs text-[#9ab] mb-0.5">{msg.userName}</span>
                                 <div
                                   className={`px-3 py-2 rounded-lg text-sm ${isCurrentUser
                                     ? 'bg-[#00e054] text-[#14181c]'
@@ -573,7 +659,7 @@ const SquadTripDetail: React.FC<SquadTripDetailProps> = ({
                                 >
                                   {msg.content}
                                 </div>
-                                <span className="text-[9px] text-[#567] mt-0.5">{formatTime(msg.timestamp)}</span>
+                                <span className="text-xs text-[#9ab] mt-0.5">{formatTime(msg.timestamp)}</span>
                               </div>
                             </div>
                           </div>
@@ -594,7 +680,7 @@ const SquadTripDetail: React.FC<SquadTripDetailProps> = ({
                 onChange={(e) => setNewMessage(e.target.value)}
                 placeholder="Type a message..."
                 disabled={isSending}
-                className="flex-1 bg-[#14181c] border border-[#2c3440] rounded px-4 py-2 text-sm text-white placeholder-[#567] outline-none focus:border-[#00e054] disabled:opacity-50"
+                className="flex-1 bg-[#14181c] border border-[#2c3440] rounded px-4 py-2 text-sm text-white placeholder-[#9ab] outline-none focus:border-[#00e054] disabled:opacity-50"
               />
               <Button
                 type="submit"

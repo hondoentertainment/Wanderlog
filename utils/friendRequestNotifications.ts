@@ -4,7 +4,7 @@ export function notifyNewFriendRequest(fromName: string): void {
   if (Notification.permission !== 'granted') return;
 
   try {
-    new Notification('Travel Muse', {
+    new Notification('Wanderlog', {
       body: `${fromName} sent you a friend request`,
       icon: '/favicon.ico',
       tag: 'friend-request',

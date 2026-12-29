@@ -1,15 +1,3 @@
-import { auth } from './firebaseConfig';
-import type {
-  AIRecommendation,
-  ItineraryDay,
-  LocationType,
-  SquadTrip,
-  TravelDNA,
-  TravelLocation,
-  TravelMuseInsight,
-  UserProfile,
-  VibeType,
-} from '../types';
 export { exportItineraryToICS } from './itineraryIcs';
 
 export function getGeminiErrorMessage(err: unknown): string {
@@ -19,7 +7,7 @@ export function getGeminiErrorMessage(err: unknown): string {
 
 import { Type } from "@google/genai";
 import { geminiGenerate, geminiGenerateJson, geminiGenerateJsonWithImage } from "./geminiRunner";
-import { TravelLocation, AIRecommendation, UserProfile, GroundingLink, LocationType, ItineraryDay, TravelDNA, VibeType, TravelMuseInsight, SquadTrip } from "../types";
+import { TravelLocation, AIRecommendation, UserProfile, LocationType, ItineraryDay, TravelDNA, VibeType, TravelMuseInsight, SquadTrip } from "../types";
 
 // Simple In-Memory Cache for AI Responses
 const AI_CACHE = new Map<string, { result: any; timestamp: number }>();
@@ -160,7 +148,7 @@ export const getTravelMuseInsights = async (
     cacheResponse(cacheKey, finalInsights);
     return finalInsights;
   } catch (error) {
-    console.error("Travel Muse analysis failed", error);
+    console.error("Travel insights failed", error);
     return [];
   }
 };
@@ -296,8 +284,7 @@ export interface DiscoveryContext {
 
 export const getDiscoveryContext = async (
   name: string,
-  visitedLocations: TravelLocation[],
-  profile: UserProfile
+  visitedLocations: TravelLocation[]
 ): Promise<DiscoveryContext> => {
   const historyNames = visitedLocations.map(l => l.name).join(', ');
   const prompt = `Provide discovery context for ${name}:
@@ -307,19 +294,15 @@ export const getDiscoveryContext = async (
   
   Respond in JSON.`;
 
-  try {
-    return await geminiGenerateJson<DiscoveryContext>(prompt, {
-      type: Type.OBJECT,
-      properties: {
-        rationale: { type: Type.STRING },
-        bestTime: { type: Type.STRING },
-        similarTo: { type: Type.ARRAY, items: { type: Type.STRING } },
-      },
-      required: ['rationale', 'bestTime', 'similarTo'],
-    });
-  } catch {
-    return { rationale: "Matches your style.", bestTime: "Anytime", similarTo: [] };
-  }
+  return geminiGenerateJson<DiscoveryContext>(prompt, {
+    type: Type.OBJECT,
+    properties: {
+      rationale: { type: Type.STRING },
+      bestTime: { type: Type.STRING },
+      similarTo: { type: Type.ARRAY, items: { type: Type.STRING } },
+    },
+    required: ['rationale', 'bestTime', 'similarTo'],
+  });
 };
 
 export const generateTravelDNA = async (visitedLocations: TravelLocation[], profile: UserProfile): Promise<TravelDNA> => {
@@ -330,27 +313,23 @@ export const generateTravelDNA = async (visitedLocations: TravelLocation[], prof
 
   const prompt = `Score Travel DNA (0-100) for axes: Nature, Culture, Adventure, Relaxation, Food, Urban based on history:\n${historyText}\nRespond in JSON.`;
 
-  try {
-    const result = await geminiGenerateJson<TravelDNA>(prompt, {
-      type: Type.OBJECT,
-      properties: {
-        nature: { type: Type.NUMBER },
-        culture: { type: Type.NUMBER },
-        adventure: { type: Type.NUMBER },
-        relaxation: { type: Type.NUMBER },
-        food: { type: Type.NUMBER },
-        urban: { type: Type.NUMBER },
-      },
-      required: ['nature', 'culture', 'adventure', 'relaxation', 'food', 'urban'],
-    });
-    cacheResponse(cacheKey, result);
-    return result;
-  } catch {
-    return { nature: 50, culture: 50, adventure: 50, relaxation: 50, food: 50, urban: 50 };
-  }
+  const result = await geminiGenerateJson<TravelDNA>(prompt, {
+    type: Type.OBJECT,
+    properties: {
+      nature: { type: Type.NUMBER },
+      culture: { type: Type.NUMBER },
+      adventure: { type: Type.NUMBER },
+      relaxation: { type: Type.NUMBER },
+      food: { type: Type.NUMBER },
+      urban: { type: Type.NUMBER },
+    },
+    required: ['nature', 'culture', 'adventure', 'relaxation', 'food', 'urban'],
+  });
+  cacheResponse(cacheKey, result);
+  return result;
 };
 
-export const getLocationDetails = async (name: string, type: LocationType): Promise<{ description: string; attractions: string[] }> => {
+export const getLocationDetails = async (name: string): Promise<{ description: string; attractions: string[] }> => {
   const prompt = `2-sentence description of ${name} and 4 key attractions. JSON format.`;
   try {
     return await geminiGenerateJson<{ description: string; attractions: string[] }>(prompt, {
@@ -366,7 +345,7 @@ export const getLocationDetails = async (name: string, type: LocationType): Prom
   }
 };
 
-export const generateItinerary = async (name: string, type: LocationType, description: string, attractions: string[]): Promise<ItineraryDay[]> => {
+export const generateItinerary = async (name: string, attractions: string[]): Promise<ItineraryDay[]> => {
   const prompt = `Generate a 3-day travel itinerary for ${name} using attractions: ${attractions.join(', ')}. JSON format with day, title, and activities.`;
   try {
     return await geminiGenerateJson<ItineraryDay[]>(prompt, {
@@ -386,22 +365,6 @@ export const generateItinerary = async (name: string, type: LocationType, descri
   }
 };
 
-export const geocodeLocation = async (name: string, type: LocationType): Promise<{ lat: number; lng: number } | null> => {
-  const prompt = `Lat/Lng for ${name} (${type}). JSON format.`;
-  try {
-    return await geminiGenerateJson<{ lat: number; lng: number } | null>(prompt, {
-      type: Type.OBJECT,
-      properties: { lat: { type: Type.NUMBER }, lng: { type: Type.NUMBER } },
-      required: ['lat', 'lng'],
-    });
-  } catch {
-    return null;
-  }
-};
-
-/**
- * Ask Jules - Conversational AI Travel Coach
- */
 export const askJules = async (
   question: string,
   locations: TravelLocation[],
@@ -416,7 +379,7 @@ export const askJules = async (
     `${m.role === 'user' ? 'User' : 'Jules'}: ${m.content}`
   ).join('\n');
 
-  const prompt = `You are Jules, a friendly and knowledgeable AI travel coach for the Travel Muse app. You have a warm, encouraging personality and deep expertise in travel planning.
+  const prompt = `You are Jules, a friendly and knowledgeable AI travel coach for the Wanderlog app. You have a warm, encouraging personality and deep expertise in travel planning.
 
 Your user's profile:
 - Name: ${profile.name}
@@ -442,104 +405,12 @@ Instructions:
 Respond as Jules:`;
 
   try {
-    // VC Pitch: Serverless API Architecture (Protects API Key)
-    const res = await fetch('/api/gemini', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        message: prompt,
-      })
-    });
-
-    if (!res.ok) {
-      throw new Error("Failed to connect to AI Service");
-    }
-
-    const data = await res.json();
-    return data.response || "I'm having trouble thinking right now. Give me a moment and try again!";
+    return (
+      (await geminiGenerate(prompt)) ||
+      "I'm having trouble thinking right now. Give me a moment and try again!"
+    );
   } catch (error) {
-    console.error("Error in askJules (Serverless):", error);
+    console.error("Error in askJules:", error);
     return "Oops! I seem to be having a connection issue. Please try again in a moment. ✈️";
-  }
-};
-
-export const extractLocationFromText = async (transcript: string): Promise<Partial<TravelLocation>> => {
-  const prompt = `Extract a structured travel log from this raw audio transcript: "${transcript}"
-  
-  Determine the name of the place, its type (country, state, city, or landmark), an estimated rating out of 5 based on the user's tone, what they liked, and what they disliked.`;
-
-  try {
-    const parsed = await geminiGenerateJson<{
-      name: string;
-      type: string;
-      rating: number;
-      likes: string[];
-      dislikes: string[];
-    }>(prompt, {
-      type: Type.OBJECT,
-      properties: {
-        name: { type: Type.STRING },
-        type: { type: Type.STRING, enum: ['country', 'state', 'city', 'landmark'] },
-        rating: { type: Type.NUMBER },
-        likes: { type: Type.ARRAY, items: { type: Type.STRING } },
-        dislikes: { type: Type.ARRAY, items: { type: Type.STRING } },
-      },
-      required: ['name', 'type', 'rating', 'likes', 'dislikes'],
-    });
-    return {
-      name: parsed.name || 'Unknown Location',
-      type: (parsed.type || 'landmark') as LocationType,
-      rating: parsed.rating || 5,
-      likes: parsed.likes || [],
-      dislikes: parsed.dislikes || [],
-      dateVisited: new Date().toISOString(),
-      isVisited: true,
-      wishlistData: { discoveryRationale: "Transcribed from Walkman Mode ambient audio." }
-    };
-  } catch (error) {
-    console.error("Error extracting from text:", error);
-    throw error;
-  }
-};
-
-export const extractDataFromImage = async (base64Image: string): Promise<Partial<TravelLocation>> => {
-  const prompt = `Analyze this image (likely a receipt, boarding pass, or ticket). 
-  Extract the location it corresponds to (name and type: country, state, city, or landmark).
-  Infer what the user liked about it based on the item (e.g. if it's a restaurant receipt, mention the food).`;
-
-  try {
-    const base64Data = base64Image.includes(',') ? base64Image.split(',')[1] : base64Image;
-    const mimeType = base64Image.includes(';')
-      ? base64Image.split(';')[0].split(':')[1]
-      : 'image/jpeg';
-
-    const parsed = await geminiGenerateJsonWithImage<{
-      name: string;
-      type: string;
-      likes: string[];
-    }>(prompt, base64Data, {
-      type: Type.OBJECT,
-      properties: {
-        name: { type: Type.STRING },
-        type: { type: Type.STRING, enum: ['country', 'state', 'city', 'landmark'] },
-        likes: { type: Type.ARRAY, items: { type: Type.STRING } },
-      },
-      required: ['name', 'type', 'likes'],
-    }, mimeType);
-    return {
-      name: parsed.name || 'Extracted Location',
-      type: (parsed.type || 'landmark') as LocationType,
-      rating: 5,
-      likes: parsed.likes || [],
-      dislikes: [],
-      dateVisited: new Date().toISOString(),
-      isVisited: true,
-      wishlistData: { discoveryRationale: "Extracted via Omni-Receipt Scanner." }
-    };
-  } catch (error) {
-    console.error("Error extracting from image:", error);
-    throw error;
   }
 };

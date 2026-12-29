@@ -1,12 +1,8 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { User, signInWithPopup, signInWithRedirect, signOut, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword } from 'firebase/auth';
+import { User, signInWithPopup, signOut, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail } from 'firebase/auth';
 import { auth, googleProvider, appleProvider } from '../services/firebaseConfig';
 import { useToast } from '../components/Toast';
 import { deleteAccountFully } from '../services/accountDeletionService';
-
-function prefersRedirectSignIn(): boolean {
-  return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-}
 
 interface AuthContextType {
     user: User | null;
@@ -15,6 +11,7 @@ interface AuthContextType {
     signInWithApple: () => Promise<void>;
     signInWithEmail: (e: string, p: string) => Promise<void>;
     registerWithEmail: (e: string, p: string) => Promise<void>;
+    resetPassword: (e: string) => Promise<void>;
     logout: () => Promise<void>;
     deleteAccount: () => Promise<void>;
 }
@@ -37,7 +34,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const signInWithApple = async () => {
         try {
             await signInWithPopup(auth, appleProvider);
-            showToast('Welcome back to Travel Muse!', 'success');
+            showToast('Signed in to Wanderlog', 'success');
         } catch (error: any) {
             console.error('Error signing in with Apple:', error);
             if (error.code === 'auth/popup-closed-by-user') {
@@ -50,16 +47,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const signInWithGoogle = async () => {
         try {
-            if (prefersRedirectSignIn()) {
-                await signInWithRedirect(auth, googleProvider);
-                return;
-            }
+            // A redirect cannot finish on phones: browsers there block the storage it hands the
+            // result through unless the sign-in page shares the app's own domain.
             await signInWithPopup(auth, googleProvider);
-            showToast('Welcome back to Travel Muse!', 'success');
+            showToast('Signed in to Wanderlog', 'success');
         } catch (error: any) {
             console.error('Error signing in:', error);
             // Show more detailed error for debugging
-            if (error.code === 'auth/unauthorized-domain') {
+            if (error.code === 'auth/popup-blocked') {
+                showToast('Your browser blocked the sign-in window. Allow pop-ups for this site and try again.', 'error');
+            } else if (error.code === 'auth/unauthorized-domain') {
                 showToast('Domain not authorized in Firebase Console', 'error');
             } else if (error.code === 'auth/popup-closed-by-user') {
                 showToast('Sign-in cancelled', 'info');
@@ -101,6 +98,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
     };
 
+    const resetPassword = async (e: string) => {
+        try {
+            await sendPasswordResetEmail(auth, e);
+        } catch (error) {
+            console.error('Error sending password reset:', error);
+        }
+        // The same words either way, so this cannot be used to test which emails have accounts.
+        showToast('If that email has an account, a reset link is on its way.', 'info');
+    };
+
     const deleteAccount = async () => {
         try {
             await deleteAccountFully();
@@ -117,7 +124,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
 
     return (
-        <AuthContext.Provider value={{ user, loading, signInWithGoogle, signInWithApple, signInWithEmail, registerWithEmail, logout, deleteAccount }}>
+        <AuthContext.Provider value={{ user, loading, signInWithGoogle, signInWithApple, signInWithEmail, registerWithEmail, resetPassword, logout, deleteAccount }}>
             {children}
         </AuthContext.Provider>
     );

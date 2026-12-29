@@ -11,14 +11,14 @@ export const CreatorDashboard: React.FC<CreatorDashboardProps> = ({ onBack }) =>
             <div className="bg-gradient-to-r from-[#bc1888] to-[#f09433] p-1">
                 <div className="bg-[#1b2228] p-5 flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                        <button onClick={onBack} className="w-8 h-8 rounded-full bg-[#2c3440] flex items-center justify-center text-[#567] hover:text-white transition-colors">
+                        <button onClick={onBack} className="w-8 h-8 rounded-full bg-[#2c3440] flex items-center justify-center text-[#9ab] hover:text-white transition-colors">
                             <i className="fas fa-arrow-left text-xs" />
                         </button>
                         <div>
                             <h3 className="text-white font-black uppercase tracking-widest text-sm flex items-center gap-2">
                                 <i className="fas fa-crown text-[#FBD315]"></i> Curator Pro Hub
                             </h3>
-                            <p className="text-[#567] text-[10px] font-bold uppercase tracking-widest mt-0.5">Monetize Your Travel DNA</p>
+                            <p className="text-[#9ab] text-xs font-bold uppercase tracking-widest mt-0.5">Monetize Your Travel DNA</p>
                         </div>
                     </div>
                 </div>
@@ -34,10 +34,10 @@ export const CreatorDashboard: React.FC<CreatorDashboardProps> = ({ onBack }) =>
                         { label: 'Profile Views', value: '4.2k', trend: '+800', color: 'text-[#FBD315]' },
                     ].map((stat, i) => (
                         <div key={i} className="bg-[#14181c] p-4 rounded-lg border border-[#2c3440]">
-                            <span className="text-[9px] font-black text-[#567] uppercase tracking-widest block mb-2">{stat.label}</span>
+                            <span className="text-xs font-black text-[#9ab] uppercase tracking-widest block mb-2">{stat.label}</span>
                             <div className="flex items-end justify-between">
                                 <span className={`text-2xl font-light ${stat.color}`}>{stat.value}</span>
-                                <span className="text-[10px] font-bold text-[#00e054] bg-[#00e054]/10 px-1.5 py-0.5 rounded">{stat.trend}</span>
+                                <span className="text-xs font-bold text-[#00e054] bg-[#00e054]/10 px-1.5 py-0.5 rounded">{stat.trend}</span>
                             </div>
                         </div>
                     ))}
@@ -52,7 +52,7 @@ export const CreatorDashboard: React.FC<CreatorDashboardProps> = ({ onBack }) =>
                     <button className="bg-[#FBD315] hover:bg-[#ffe340] text-black font-black uppercase tracking-widest text-xs py-3 px-8 rounded-full shadow-lg shadow-[#FBD315]/20 transition-all hover:scale-105">
                         Start 14-Day Free Trial ($15/mo)
                     </button>
-                    <p className="text-[9px] text-[#567] mt-3">Cancel anytime. Billed annually at $180.</p>
+                    <p className="text-xs text-[#9ab] mt-3">Cancel anytime. Billed annually at $180.</p>
                 </div>
             </div>
         </div>

@@ -19,7 +19,7 @@ export const TravelMuse: React.FC<TravelMuseProps> = ({ insights, isLoading, onR
         <button
           onClick={onRefresh}
           disabled={isLoading}
-          className="text-[9px] font-black uppercase text-[#00e054] hover:text-white transition-colors disabled:opacity-20 flex items-center gap-2"
+          className="text-xs font-black uppercase text-[#00e054] hover:text-white transition-colors disabled:opacity-20 flex items-center gap-2"
         >
           {isLoading ? <i className="fas fa-circle-notch fa-spin"></i> : <i className="fas fa-brain"></i>}
           ASK JULES
@@ -44,14 +44,14 @@ export const TravelMuse: React.FC<TravelMuseProps> = ({ insights, isLoading, onR
             >
               <div>
                 <div className="flex justify-between items-start mb-3">
-                  <span className={`text-[8px] font-black uppercase tracking-[0.2em] px-1.5 py-0.5 rounded-sm ${insight.type === 'gem' ? 'bg-[#ff8000]/20 text-[#ff8000]' : 'bg-[#40bcf4]/20 text-[#40bcf4]'
+                  <span className={`text-xs font-black uppercase tracking-[0.2em] px-1.5 py-0.5 rounded-sm ${insight.type === 'gem' ? 'bg-[#ff8000]/20 text-[#ff8000]' : 'bg-[#40bcf4]/20 text-[#40bcf4]'
                     }`}>
                     {insight.type === 'gem' ? 'Hidden Gem' : 'Pattern Found'}
                   </span>
-                  <span className="text-[9px] font-black text-[#567]">{insight.relevanceScore}% match</span>
+                  <span className="text-xs font-black text-[#9ab]">{insight.relevanceScore}% match</span>
                 </div>
                 <h3 className="text-sm font-black text-white uppercase tracking-tight mb-2">{insight.title}</h3>
-                <p className="text-[11px] text-[#9ab] leading-relaxed italic">
+                <p className="text-xs text-[#9ab] leading-relaxed italic">
                   "{insight.description}"
                 </p>
               </div>
@@ -59,7 +59,7 @@ export const TravelMuse: React.FC<TravelMuseProps> = ({ insights, isLoading, onR
               {insight.links && insight.links.length > 0 && (
                 <div className="mt-4 pt-4 border-t border-[#2c3440] flex gap-3">
                   {insight.links.map((link, i) => (
-                    <a key={i} href={link.uri} target="_blank" rel="noopener noreferrer" className="text-[9px] font-black uppercase text-[#00e054] hover:text-white flex items-center gap-1.5 transition-colors">
+                    <a key={i} href={link.uri} target="_blank" rel="noopener noreferrer" className="text-xs font-black uppercase text-[#00e054] hover:text-white flex items-center gap-1.5 transition-colors">
                       <i className="fas fa-link text-[7px]"></i> {link.title}
                     </a>
                   ))}
@@ -70,7 +70,7 @@ export const TravelMuse: React.FC<TravelMuseProps> = ({ insights, isLoading, onR
         ) : (
           <div className="col-span-full py-12 flex flex-col items-center justify-center border border-dashed border-[#2c3440] rounded opacity-30 text-center">
             <i className="fas fa-robot text-2xl mb-3"></i>
-            <p className="text-[10px] font-black uppercase tracking-widest px-8">
+            <p className="text-xs font-black uppercase tracking-widest px-8">
               Jules is waiting. Log more trips to let Jules discover hidden patterns in your travel style.
             </p>
           </div>

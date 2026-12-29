@@ -1,6 +1,6 @@
 import { Ratelimit } from '@upstash/ratelimit';
 import { Redis } from '@upstash/redis';
-import { checkRateLimit } from './rateLimit';
+import { checkRateLimit } from './rateLimit.js';
 
 let ratelimitByMax: Map<number, Ratelimit> | null = null;
 

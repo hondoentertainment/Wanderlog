@@ -12,7 +12,7 @@ export const StarRating: React.FC<StarRatingProps> = ({ rating, size = 'md', sho
   const hasHalfStar = rating % 1 !== 0;
   
   const sizes = {
-    sm: 'text-[10px]',
+    sm: 'text-xs',
     md: 'text-sm',
     lg: 'text-xl'
   };
@@ -31,7 +31,7 @@ export const StarRating: React.FC<StarRatingProps> = ({ rating, size = 'md', sho
         })}
       </div>
       {showNumber && (
-        <span className="text-[10px] font-black text-[#9ab] uppercase tracking-tighter ml-1">
+        <span className="text-xs font-black text-[#9ab] uppercase tracking-tighter ml-1">
           {rating}/5
         </span>
       )}

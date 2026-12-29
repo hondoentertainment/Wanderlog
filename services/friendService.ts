@@ -1,7 +1,7 @@
 import {
-    doc, setDoc, getDoc, updateDoc, deleteDoc,
-    collection, addDoc, getDocs, query, where,
-    onSnapshot, writeBatch, serverTimestamp
+    doc, setDoc, getDoc, deleteDoc,
+    collection, getDocs, query, where,
+    onSnapshot, writeBatch
 } from 'firebase/firestore';
 import { db } from './firebaseConfig';
 import { FriendConnection, FriendRequest, PublicProfile, StatComparison, LocationType, TravelLocation } from '../types';
@@ -52,8 +52,6 @@ export const friendService = {
         void sendPushNotification({
             targetUserId: toUserId,
             type: 'friend_request',
-            title: 'Travel Muse',
-            body: `${fromUserName} sent you a friend request`,
             data: { fromUserId, fromUserName },
         });
     },
@@ -241,7 +239,6 @@ export const friendService = {
             avatarUrl: userData?.profile?.avatarUrl,
             bio: settingsSnap.data()?.bio,
             shareStats: settingsSnap.data()?.shareStats,
-            shareLocations: settingsSnap.data()?.shareLocations,
             totalCountries: countries.size,
             totalStates: states.size,
             favoriteDestinations,

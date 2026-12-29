@@ -1,108 +1,67 @@
-# PRD: Wanderlog - Autonomous Travel & Spatial Platform (v2.0)
+# Wanderlog
 
-**Version:** 2.0  
-**Status:** Production Ready with Autonomous AI & P2P Mesh Mode
-**Author:** Senior Product Engineer  
-**Live URL:** https://wanderlog-travel-tracker.vercel.app
+A travel journal: log the countries, states, cities and landmarks you have been to, see them on a map, and plan the next trip with friends.
 
-**Canonical app:** The production Vite app lives at the **repository root** (`npm run dev`). The nested `Wanderlog/` folder is legacy — see `Wanderlog/LEGACY.md`.
+Live at https://wanderlog-travel-tracker.vercel.app
 
-## 1. Executive Summary
-Wanderlog v2.0 is a deep tech evolution, expanding from a high-end personal travel tracker into an **autonomous travel companion, enterprise B2B hub, and spatial platform**. It features squad collaboration, creator monetization via paywalled itineraries, a B2B travel agency CRM overlay, Augmented Reality (AR) spatial discovery viewing, autonomous flight-rebooking execution (Auto-Exec), and zero-latency P2P mesh syncing for off-grid collaborative traversal.
+## What it does
 
-## 2. Product Objectives
-*   **Memory Preservation:** Provide a high-fidelity interface for logging travel experiences including ratings, pros, and cons.
-*   **Progress Analytics:** Quantify travel history with a real-time dashboard showing progress against global benchmarks (US States, World Countries).
-*   **Intelligent Discovery:** Leverage Google Maps and Search grounding via Gemini to suggest new locations based on deep profile context and historical sentiment.
-*   **Automated Planning:** Convert bucket-list dreams into actionable 3-day itineraries with the click of a button.
-*   **Self-Discovery:** Visualize travel "DNA" using a radar chart derived from AI analysis of user logs.
-*   **Visual Exploration:** Experience trip history through density-based heatmapping.
-*   **Cross-Device Sync (New v1.5):** Seamlessly access travel data across all devices via Firebase Cloud Firestore.
-*   **Collaborative Squads (v2.0):** Multi-player trip planning, bill splitting (Ledger), and shared activities.
-*   **Spatial Computing (v2.0):** AR Viewfinder for real-world POI overlay and simulated physical spatial drops.
-*   **Agentic Execution (v2.0):** Jules autonomously books flights, translates calls, and provides dynamic Apple Watch haptic meshes.
+| | |
+|---|---|
+| **Log places** | Rating, dates, highs, lows, notes and who came along. Type `go Lisbon` in the search box to start. Edit any time; deleting has an undo. |
+| **See them** | A map of every place, a timeline, a count out of 50 states and 197 countries, badges, and a card to download. |
+| **Plan** | A bucket list, and squad trips with a shared activity list, costs split to the cent, and chat. |
+| **Share** | One trip by link, public or friends only. Comparing places with friends is off until you turn it on. |
+| **Ask Jules** | An AI travel helper (Gemini) for questions, suggestions, three-day itineraries, and reading a place from a photo. When it is not available the app says so. |
 
-## 3. Functional Requirements
+No account is needed: places are kept in the browser, and a backup file can be downloaded and restored from the profile page. Signing in moves them to the account and adds photos, sharing, friends and squad chat. The app installs on a phone and works offline.
 
-### 3.1. Authentication (New v1.5)
-*   **Google Sign-In:** One-click authentication via Firebase Authentication with Google provider.
-*   **Session Persistence:** Automatic session restoration on return visits.
-*   **Profile Integration:** Display user's Google profile photo and name in header.
+## Run it
 
-### 3.2. Cloud Sync (New v1.5)
-*   **Real-Time Sync:** Automatic debounced sync to Firestore on data changes (2-second debounce).
-*   **Offline Support:** Local storage fallback when cloud is unavailable.
-*   **Data Migration:** Automatic upload of local data to cloud on first login.
-*   **Conflict Resolution:** Cloud-first strategy with local fallback on errors.
+```bash
+npm install
+cp .env.example .env.local   # optional, see below
+npm run dev                  # http://localhost:3000
+```
 
-### 3.3. Analytics Dashboard
-*   **State Tracking:** Visual progress bar and counter for the 50 US States.
-*   **Country Tracking:** Counter for unique countries visited against a global baseline.
-*   **Travel DNA:** A 6-axis radar chart visualizing Nature, Culture, Adventure, Relaxation, Food, and Urban scores. AI-analyzed from history and sentiment.
+Without Firebase settings the app runs in guest mode. Without a Gemini key everything but Jules works.
 
-### 3.4. Travel Journaling (Core)
-*   **Log Entry:** Location Name (with typeahead suggestions), Type (State/Country), Star Rating (0-5), Pros (Highs), Cons (Lows), and Visit Date.
-*   **Sharing:** Integrated Web Share API support to export formatted summaries of travel logs.
+| Variable | For |
+|---|---|
+| `VITE_FIREBASE_*` | Accounts and sync |
+| `GEMINI_API_KEY` | Jules. Server only: the browser calls `/api/gemini`, which holds the key, checks the origin and limits use |
+| `VITE_ENABLE_DEMOS=true` | Shows the simulated concept screens (AR, mesh, creator and agency portals, autopilot). They are mock-ups with invented data, so they are off by default |
 
-### 3.5. Profile & Interest Engine
-*   **Expanded Styles:** Selection from 50+ predefined travel styles.
-*   **Custom Styles:** Ability to add user-defined travel styles.
+`.env.example` lists the rest.
 
-### 3.6. AI Recommendations (Grounded)
-*   **Grounded Context:** Uses `googleMaps` and `googleSearch` tools to provide real-world verified suggestions.
+## Test it
 
-### 3.7. Automated Planning
-*   **Itinerary Generator:** Uses Gemini AI to generate a structured 3-day itinerary for wishlist destinations.
+```bash
+npm run verify          # types, unit tests, build, browser tests (desktop and phone)
+npm run test:emulator   # security rules and signed-in journeys on local Firebase emulators; needs Java 25
+```
 
-### 3.8. Interactive Cartography (Enhanced)
-*   **Heatmapping:** Toggleable density heatmap overlay using visited locations and their ratings.
-*   **Controls:** Manual zoom, destination recentering, and live coordinate display.
+The browser tests use sample places and never call OpenStreetMap, Gemini or a real Firebase project.
 
-## 4. Technical Specifications
-*   **Frontend:** React 19 with TypeScript, Vite build system
-*   **AI SDK:** `@google/genai` (Gemini) via `/api/gemini` in production
-*   **Authentication:** Firebase Authentication (Google + email)
-*   **Database:** Firebase Cloud Firestore
-*   **Mapping:** Leaflet.js with CartoDB Dark Matter tiles and Leaflet.heat plugin
-*   **Charts:** Custom SVG implementation for radar chart visualization
-*   **Styling:** Tailwind CSS via CDN
-*   **Hosting:** Vercel (Production)
+## How it is built
 
-## 5. UI/UX Design Standards
-*   **Aesthetics:** High-contrast dark mode inspired by premium creative tools.
-*   **Progressive Revelation:** Complex AI data (like DNA and itineraries) is revealed through smooth "Magic" interactions.
-*   **Loading States:** Branded loading screens with animated icons during data sync.
+React 19, TypeScript, Vite and Tailwind, with Firebase for accounts, data and photos, Leaflet for the map, and Vercel for hosting and the two server functions.
 
-## 6. Security & Permissions
-*   **Authentication:** Secure Google OAuth 2.0 via Firebase.
-*   **Firestore Rules:** User data isolated by UID; squads use `ownerId` + `memberIds`.
-*   **Geolocation:** Opt-in permission for localized travel tips.
-*   **Data Privacy:** User data stored securely in Firebase, accessible only to authenticated user.
+```
+App.tsx               Journal shell: which view is open, and what each action does
+hooks/useTravelData   Loads and saves the travel record, for guests and accounts
+components/           Views
+services/             Firebase, AI, geocoding, backups
+utils/                Dates, search, expense splitting, place lookup
+data/places.ts        Positions of countries and states
+api/                  Gemini proxy and push notifications
+firestore.rules       Who can read and write what
+```
 
----
+`useTravelData` never saves until the record has loaded. A failed load shows a retry screen, so it cannot be mistaken for an empty account and written over the real one.
 
-## 7. Recommended Next Steps
+## Deploy
 
-### Operational (you run locally)
-See **[docs/DEPLOY.md](docs/DEPLOY.md)** for the full checklist.
+Vercel builds the site. **Firestore rules deploy separately**, by hand: see [docs/DEPLOY.md](docs/DEPLOY.md).
 
-1. **Verify** — `npm run verify` (unit + build + E2E)
-2. **Deploy Firebase** — copy `.firebaserc.example` → `.firebaserc`, then `npm run firebase:deploy:rules`
-3. **Vercel env** — `GEMINI_API_KEY` (server), `VITE_FIREBASE_*`, optional `GEMINI_REQUIRE_AUTH`, `VITE_POSTHOG_KEY`, `VITE_FIREBASE_VAPID_KEY`
-4. **GitHub** — push to `main`; optional manual Firebase deploy via Actions (`firebase-deploy.yml` + `FIREBASE_TOKEN` secret)
-
-### Production-grade (implemented in code)
-- `vercel.json` — SPA rewrites (`/shared/:tripId`) + security headers
-- Firestore rules — squad self-join, social activity feed, discovery unpublish
-- Storage rules — authenticated photo reads
-- Account deletion — full cloud purge (squads, join codes, discovery)
-- Gemini proxy — optional auth, Upstash distributed rate limits, dev parity
-- FCM server delivery — `/api/push/notify` + client wiring for friend requests
-- Social activity feed — Friends hub shows friend trip logs and connections
-- Friend search — Firestore keyword index + optional Algolia
-- Tailwind bundled via Vite (no runtime CDN)
-- FCM service worker — build-time Firebase config injection
-
-### Future enhancements
-- Algolia sync automation (index ETL / Firebase Extension)
-- Richer social feed (comments, reactions)
+Place positions come from Natural Earth and the US Census Bureau (public domain). City lookups use [OpenStreetMap](https://www.openstreetmap.org/copyright).

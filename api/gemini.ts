@@ -2,8 +2,11 @@ export const config = {
   runtime: 'edge',
 };
 
-import { clientRateLimitKey } from './lib/rateLimit';
-import { checkRateLimitAsync } from './lib/rateLimitDistributed';
+import { clientRateLimitKey } from './lib/rateLimit.js';
+import { checkRateLimitAsync } from './lib/rateLimitDistributed.js';
+
+const MAX_PROMPT_CHARS = 30_000;
+const MAX_IMAGE_CHARS = 4_000_000;
 
 interface GeminiRequestBody {
   message?: string;
@@ -44,6 +47,15 @@ function rateLimitKey(request: Request, uid: string | null): string {
 export default async function handler(request: Request) {
   if (request.method !== 'POST') {
     return new Response('Method Not Allowed', { status: 405 });
+  }
+
+  // Browsers send Origin on every POST, so this stops other sites spending the app's quota.
+  const origin = request.headers.get('origin');
+  if (!origin || !URL.canParse(origin) || new URL(origin).host !== request.headers.get('host')) {
+    return new Response(JSON.stringify({ error: 'Requests must come from the app.' }), {
+      status: 403,
+      headers: { 'Content-Type': 'application/json' },
+    });
   }
 
   const authHeader = request.headers.get('authorization') || '';
@@ -89,9 +101,16 @@ export default async function handler(request: Request) {
       });
     }
 
+    if (message.length > MAX_PROMPT_CHARS || (imageBase64?.length ?? 0) > MAX_IMAGE_CHARS) {
+      return new Response(JSON.stringify({ error: 'That request is too large.' }), {
+        status: 413,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+
     const API_KEY = process.env.GEMINI_API_KEY;
     if (!API_KEY) {
-      throw new Error('Missing GEMINI_API_KEY in server environment.');
+      throw new Error('AI is not set up on this site.');
     }
 
     const generationConfig: Record<string, unknown> = {
@@ -110,24 +129,26 @@ export default async function handler(request: Request) {
     }
 
     const geminiRes = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${API_KEY}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/${process.env.GEMINI_MODEL || 'gemini-flash-latest'}:generateContent`,
       {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': API_KEY },
         body: JSON.stringify({
           contents: [{ role: 'user', parts }],
           systemInstruction: systemInstruction
             ? { parts: [{ text: systemInstruction }] }
             : undefined,
           generationConfig,
-          ...(tools?.length ? { tools, toolConfig } : {}),
+          // Gemini refuses search and maps tools together with a JSON answer; the app needs the JSON.
+          ...(tools?.length && !responseSchema ? { tools, toolConfig } : {}),
         }),
       },
     );
 
     if (!geminiRes.ok) {
       const errorText = await geminiRes.text();
-      throw new Error(`Gemini API Error: ${errorText}`);
+      console.error('Gemini API error', geminiRes.status, errorText.slice(0, 500));
+      throw new Error('The AI service is not available right now.');
     }
 
     const data = await geminiRes.json();
@@ -140,10 +161,9 @@ export default async function handler(request: Request) {
       headers: { 'Content-Type': 'application/json' },
     });
   } catch (error: unknown) {
-    const msg = error instanceof Error ? error.message : 'Unknown error';
     console.error('Edge Function Error:', error);
-    return new Response(JSON.stringify({ error: msg }), {
-      status: 500,
+    return new Response(JSON.stringify({ error: 'The AI service is not available right now.' }), {
+      status: 502,
       headers: { 'Content-Type': 'application/json' },
     });
   }

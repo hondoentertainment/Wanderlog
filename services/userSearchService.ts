@@ -20,11 +20,11 @@ async function searchViaAlgolia(
   currentUserId: string,
 ): Promise<UserSearchResult[]> {
   const client = algoliasearch(algoliaAppId!, algoliaSearchKey!);
-  const { hits } = await client.searchForHits<{ objectID: string; displayName?: string; avatarUrl?: string }>({
+  const { results } = await client.searchForHits<{ objectID: string; displayName?: string; avatarUrl?: string }>({
     requests: [{ indexName: algoliaIndexName, query: searchTerm, hitsPerPage: 10 }],
   });
 
-  return hits
+  return results[0].hits
     .filter((hit) => hit.objectID !== currentUserId)
     .map((hit) => ({
       id: hit.objectID,

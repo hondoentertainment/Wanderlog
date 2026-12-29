@@ -20,7 +20,7 @@ describe('runPostLoginMigrations', () => {
   it('syncs directory and registers join codes for squads', async () => {
     await runPostLoginMigrations(
       'user-1',
-      { name: 'Kyle', travelStyle: [], bucketList: [], customTravelStyles: [] },
+      { name: 'Test person', bio: '', travelStyle: [], bucketList: [], customTravelStyles: [] },
       [
         {
           id: 't1',
@@ -43,7 +43,7 @@ describe('runPostLoginMigrations', () => {
       ],
     );
 
-    expect(syncUserDirectory).toHaveBeenCalledWith('user-1', expect.objectContaining({ name: 'Kyle' }));
+    expect(syncUserDirectory).toHaveBeenCalledWith('user-1', expect.objectContaining({ name: 'Test person' }));
     expect(registerSquadJoinCode).toHaveBeenCalledTimes(1);
     expect(registerSquadJoinCode).toHaveBeenCalledWith('t1', 'code-abc', 'user-1');
   });

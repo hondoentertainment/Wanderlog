@@ -1,12 +1,10 @@
 import { auth } from './firebaseConfig';
 
-export type PushNotifyType = 'friend_request' | 'friend_accepted' | 'trip_reminder';
+export type PushNotifyType = 'friend_request' | 'friend_accepted';
 
 export interface PushNotifyPayload {
   targetUserId: string;
   type: PushNotifyType;
-  title: string;
-  body: string;
   data?: Record<string, string>;
 }
 

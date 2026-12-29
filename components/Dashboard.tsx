@@ -1,12 +1,13 @@
 
 import React from 'react';
 import { TravelLocation, LocationType, TravelDNA } from '../types';
+import { COUNTRIES, US_STATES } from '../constants';
 
 interface DashboardProps {
   locations: TravelLocation[];
   dna?: TravelDNA;
   onRefreshDNA?: () => void;
-  isDNAlOading?: boolean;
+  isLoadingDNA?: boolean;
 }
 
 const DNARadarChart: React.FC<{ dna: TravelDNA }> = ({ dna }) => {
@@ -106,7 +107,7 @@ const DNARadarChart: React.FC<{ dna: TravelDNA }> = ({ dna }) => {
   );
 };
 
-export const Dashboard: React.FC<DashboardProps> = ({ locations, dna, onRefreshDNA, isDNAlOading }) => {
+export const Dashboard: React.FC<DashboardProps> = ({ locations, dna, onRefreshDNA, isLoadingDNA }) => {
   const visitedStates = new Set(
     locations
       .filter(l => l.type === LocationType.STATE)
@@ -122,13 +123,13 @@ export const Dashboard: React.FC<DashboardProps> = ({ locations, dna, onRefreshD
   const statesCount = visitedStates.size;
   const countriesCount = visitedCountries.size;
 
-  const totalStates = 50;
-  const totalCountriesEstimate = 195;
+  const totalStates = US_STATES.length;
+  const totalCountries = COUNTRIES.length;
 
   const statesPercentage = Math.min(Math.round((statesCount / totalStates) * 100), 100);
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-12">
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
       {/* States Card */}
       <div className="stagger-item stagger-1 glass-card p-6 rounded-2xl relative overflow-hidden group">
         <div className="absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity duration-500 group-hover:scale-110 transform">
@@ -137,15 +138,15 @@ export const Dashboard: React.FC<DashboardProps> = ({ locations, dna, onRefreshD
 
         <div className="flex justify-between items-end mb-4">
           <div>
-            <h3 className="text-[10px] font-black text-[#567] uppercase tracking-widest mb-1 group-hover:text-[#00e054] transition-colors">States Visited</h3>
+            <h3 className="text-xs font-bold text-[#9ab] mb-1 group-hover:text-[#00e054] transition-colors">States Visited</h3>
             <div className="flex items-baseline gap-2">
               <span className="text-4xl font-black text-white tracking-tighter shadow-black drop-shadow-lg">{statesCount}</span>
-              <span className="text-sm font-bold text-[#567]">/ {totalStates}</span>
+              <span className="text-sm font-bold text-[#9ab]">/ {totalStates}</span>
             </div>
           </div>
           <div className="text-right">
-            <div className="text-[10px] font-black text-[#00e054] uppercase tracking-tighter mb-1 animate-pulse">{statesPercentage}% Complete</div>
-            <div className="text-[10px] font-black text-[#567] uppercase tracking-widest">{totalStates - statesCount} REMAINING</div>
+            <div className="text-xs font-black text-[#00e054] uppercase mb-1">{statesPercentage}% Complete</div>
+            <div className="text-xs text-[#9ab]">{totalStates - statesCount} to go</div>
           </div>
         </div>
 
@@ -160,13 +161,14 @@ export const Dashboard: React.FC<DashboardProps> = ({ locations, dna, onRefreshD
       {/* DNA Card */}
       <div className="stagger-item stagger-2 glass-card p-6 rounded-2xl relative flex flex-col items-center justify-center group row-span-1 md:row-span-1">
         <div className="w-full flex justify-between items-center mb-4 absolute top-4 left-0 px-6">
-          <h3 className="text-[10px] font-black text-[#567] uppercase tracking-widest">Travel DNA</h3>
+          <h3 className="text-xs font-bold text-[#9ab]">Travel DNA</h3>
           <button
             onClick={onRefreshDNA}
-            disabled={isDNAlOading || locations.length === 0}
-            className="text-[9px] font-black uppercase text-[#00e054] hover:text-white transition-colors disabled:opacity-20"
+            aria-label="Work out my travel DNA"
+            disabled={isLoadingDNA || locations.length === 0}
+            className="w-10 h-10 text-sm text-[#00e054] hover:text-white transition-colors disabled:opacity-40"
           >
-            {isDNAlOading ? <i className="fas fa-circle-notch fa-spin"></i> : <i className="fas fa-sync-alt"></i>}
+            {isLoadingDNA ? <i className="fas fa-circle-notch fa-spin"></i> : <i className="fas fa-sync-alt"></i>}
           </button>
         </div>
 
@@ -175,9 +177,9 @@ export const Dashboard: React.FC<DashboardProps> = ({ locations, dna, onRefreshD
             <DNARadarChart dna={dna} />
           </div>
         ) : (
-          <div className="text-center py-8 opacity-20">
+          <div className="text-center pt-12 pb-4 text-[#9ab]">
             <i className="fas fa-dna text-3xl mb-2 block"></i>
-            <p className="text-[8px] font-black uppercase tracking-widest">Analyze history to generate DNA</p>
+            <p className="text-sm">Jules can chart your travel style from the places you log</p>
           </div>
         )}
       </div>
@@ -190,21 +192,21 @@ export const Dashboard: React.FC<DashboardProps> = ({ locations, dna, onRefreshD
 
         <div className="flex justify-between items-end mb-4">
           <div>
-            <h3 className="text-[10px] font-black text-[#567] uppercase tracking-widest mb-1 group-hover:text-[#40bcf4] transition-colors">Countries Visited</h3>
+            <h3 className="text-xs font-bold text-[#9ab] mb-1 group-hover:text-[#40bcf4] transition-colors">Countries Visited</h3>
             <div className="flex items-baseline gap-2">
               <span className="text-4xl font-black text-white tracking-tighter shadow-black drop-shadow-lg">{countriesCount}</span>
+              <span className="text-sm font-bold text-[#9ab]">/ {totalCountries}</span>
             </div>
           </div>
           <div className="text-right">
-            <div className="text-[10px] font-black text-[#40bcf4] uppercase tracking-tighter mb-1 animate-pulse">World Explorer</div>
-            <div className="text-[10px] font-black text-[#567] uppercase tracking-widest">Global Footprint</div>
+            <div className="text-xs font-bold text-[#40bcf4]">{Math.round((countriesCount / totalCountries) * 100)}% of the world</div>
           </div>
         </div>
 
         <div className="w-full h-1.5 bg-[#2c3440] rounded-full overflow-hidden">
           <div
             className="h-full bg-gradient-to-r from-[#40bcf4] to-[#209ce4] transition-all duration-1000 ease-out shadow-[0_0_10px_#40bcf4]"
-            style={{ width: `${Math.max(5, (countriesCount / 20) * 100)}%` }} // Visual feedback even for low counts
+            style={{ width: `${(countriesCount / totalCountries) * 100}%` }}
           />
         </div>
       </div>

@@ -2,7 +2,6 @@ import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { LocationForm } from '../LocationForm';
 import { vi, describe, it, beforeEach, expect } from 'vitest';
-import { AuthProvider } from '../../contexts/AuthContext';
 
 // Mock the contexts
 vi.mock('../../contexts/AuthContext', () => ({

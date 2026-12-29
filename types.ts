@@ -36,6 +36,8 @@ export interface TravelLocation {
   coordinates?: { lat: number; lng: number; zoom?: number };
   wishlistData?: WishlistData;
   photoUrls?: string[];
+  /** Free-form journal entry */
+  notes?: string;
 }
 
 /** Public discovery feed document (subset of TravelLocation + owner metadata). */
@@ -78,11 +80,12 @@ export interface SquadMember {
   style: string;
 }
 
-export interface SquadPayment {
-  totalAmount: number;
-  splitAmount: number;
-  membersPaid: string[];
-  currency: string;
+export interface SquadExpense {
+  id: string;
+  description: string;
+  amount: number;
+  /** Name of the squad member who paid; the cost is split evenly. */
+  paidBy: string;
 }
 
 export interface SquadTrip {
@@ -93,13 +96,14 @@ export interface SquadTrip {
   items: string[]; // List of activity names
   joinCode: string;
   createdAt: string;
-  payments?: SquadPayment;
+  expenses?: SquadExpense[];
   /** Firebase Auth UIDs with access to squad chat */
   memberIds?: string[];
 }
 
 export interface UserProfile {
   name: string;
+  avatarUrl?: string;
   bio: string;
   travelStyle: string[];
   bucketList: string[];
@@ -228,7 +232,6 @@ export interface PublicProfile {
   avatarUrl?: string;
   bio?: string;
   shareStats: boolean;
-  shareLocations: boolean;
   totalCountries: number;
   totalStates: number;
   favoriteDestinations: string[];

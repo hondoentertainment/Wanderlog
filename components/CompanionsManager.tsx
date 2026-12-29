@@ -62,9 +62,9 @@ export const CompanionsManager: React.FC<CompanionsManagerProps> = ({
 
   return (
     <div className="space-y-4 border border-[#2c3440] rounded-lg p-6 bg-[#14181c]/50">
-      <h3 className="text-[10px] font-black text-[#9ab] uppercase tracking-widest">Travel companions</h3>
+      <h3 className="text-xs font-black text-[#9ab] uppercase tracking-widest">Travel companions</h3>
       <CompanionFilterChips selected={selected} onChange={select} />
-      <div className="flex flex-wrap gap-2 text-[10px] text-[#567] font-bold uppercase">
+      <div className="flex flex-wrap gap-2 text-xs text-[#9ab] font-bold uppercase">
         {COMPANION_TYPES.map((c) => (
           <span key={c}>
             {LABELS[c]} ({counts[c]})
@@ -72,12 +72,12 @@ export const CompanionsManager: React.FC<CompanionsManagerProps> = ({
         ))}
       </div>
       {selected && (
-        <p className="text-[10px] text-[#567] font-bold uppercase tracking-widest">
+        <p className="text-xs text-[#9ab] font-bold uppercase tracking-widest">
           {filtered.length} log{filtered.length === 1 ? '' : 's'} with {LABELS[selected].toLowerCase()}
         </p>
       )}
       {!locations.some((l) => l.companions?.length) && (
-        <p className="text-[10px] text-[#567]">Tag companions when logging trips to see breakdowns here.</p>
+        <p className="text-xs text-[#9ab]">Tag companions when logging trips to see breakdowns here.</p>
       )}
     </div>
   );
