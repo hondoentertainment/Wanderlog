@@ -12,7 +12,7 @@ firebase.initializeApp({
 const messaging = firebase.messaging();
 
 messaging.onBackgroundMessage((payload) => {
-  const title = payload.notification?.title || 'Travel Muse';
+  const title = payload.notification?.title || 'Wanderlog';
   const options = {
     body: payload.notification?.body || '',
     icon: '/favicon.ico',

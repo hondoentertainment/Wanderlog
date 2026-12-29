@@ -1,11 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
+import type { AppView } from './navigation';
 
 interface AccountMenuProps {
-  onNavigate: (view: 'profile' | 'friends') => void;
+  onNavigate: (view: AppView) => void;
+  onSignIn: () => void;
 }
 
-export const AccountMenu: React.FC<AccountMenuProps> = ({ onNavigate }) => {
+const ITEM = 'w-full text-left px-4 py-3 text-sm font-medium text-[#def] hover:bg-[#2c3440]';
+
+export const AccountMenu: React.FC<AccountMenuProps> = ({ onNavigate, onSignIn }) => {
   const { user, logout } = useAuth();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -18,7 +22,10 @@ export const AccountMenu: React.FC<AccountMenuProps> = ({ onNavigate }) => {
     return () => document.removeEventListener('mousedown', close);
   }, []);
 
-  if (!user) return null;
+  const go = (view: AppView) => {
+    onNavigate(view);
+    setOpen(false);
+  };
 
   return (
     <div className="relative" ref={ref}>
@@ -29,50 +36,58 @@ export const AccountMenu: React.FC<AccountMenuProps> = ({ onNavigate }) => {
         aria-label="Account menu"
         aria-expanded={open}
       >
-        <img src={user.photoURL || ''} alt="" className="w-full h-full object-cover" />
+        {user?.photoURL ? (
+          <img src={user.photoURL} alt="" className="w-full h-full object-cover" />
+        ) : (
+          <i className="fas fa-user text-[#9ab]" aria-hidden="true" />
+        )}
       </button>
 
       {open && (
         <div
-          className="absolute right-0 top-full mt-2 w-48 bg-[#1b2228] border border-[#2c3440] rounded-lg shadow-xl z-[100] py-1 animate-in fade-in slide-in-from-top-1 duration-150"
+          className="absolute right-0 top-full mt-2 w-60 bg-[#1b2228] border border-[#2c3440] rounded-lg shadow-xl z-[100] py-1 animate-in fade-in slide-in-from-top-1 duration-150"
           role="menu"
         >
           <button
             type="button"
             role="menuitem"
-            className="w-full text-left px-4 py-2.5 text-xs font-bold text-[#def] hover:bg-[#2c3440] uppercase tracking-wider"
-            onClick={() => {
-              onNavigate('profile');
-              setOpen(false);
-            }}
+            className={ITEM}
+            onClick={() => go('profile')}
           >
-            <i className="fas fa-user mr-2 text-[#567]" />
-            Profile
+            <i className="fas fa-user w-5 mr-2 text-[#9ab]" aria-hidden="true" />
+            Profile and settings
           </button>
           <button
             type="button"
             role="menuitem"
-            className="w-full text-left px-4 py-2.5 text-xs font-bold text-[#def] hover:bg-[#2c3440] uppercase tracking-wider"
-            onClick={() => {
-              onNavigate('friends');
-              setOpen(false);
-            }}
+            className={ITEM}
+            onClick={() => go('discovery')}
           >
-            <i className="fas fa-user-friends mr-2 text-[#567]" />
+            <i className="fas fa-compass w-5 mr-2 text-[#9ab]" aria-hidden="true" />
+            Explore public trips
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            className={ITEM}
+            onClick={() => go('friends')}
+          >
+            <i className="fas fa-user-friends w-5 mr-2 text-[#9ab]" aria-hidden="true" />
             Friends
           </button>
           <hr className="border-[#2c3440] my-1" />
           <button
             type="button"
             role="menuitem"
-            className="w-full text-left px-4 py-2.5 text-xs font-bold text-red-400 hover:bg-red-500/10 uppercase tracking-wider"
+            className={ITEM}
             onClick={() => {
               setOpen(false);
-              void logout();
+              if (user) void logout();
+              else onSignIn();
             }}
           >
-            <i className="fas fa-sign-out-alt mr-2" />
-            Sign out
+            <i className={`fas ${user ? 'fa-sign-out-alt' : 'fa-sign-in-alt'} w-5 mr-2 text-[#9ab]`} aria-hidden="true" />
+            {user ? 'Sign out' : 'Sign in or join'}
           </button>
         </div>
       )}

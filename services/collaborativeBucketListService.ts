@@ -13,7 +13,6 @@ export const collaborativeListService = {
     async createList(
         name: string,
         ownerId: string,
-        ownerName: string,
         sharedWith: string[]
     ): Promise<string> {
         const listId = crypto.randomUUID();
@@ -29,28 +28,7 @@ export const collaborativeListService = {
 
         await setDoc(doc(db, BUCKET_LISTS_COLLECTION, listId), listData);
 
-        // Grant access to shared users
-        await this.grantAccess(listId, sharedWith, ownerId);
-
         return listId;
-    },
-
-    // Grant access to users
-    async grantAccess(listId: string, userIds: string[], ownerId: string): Promise<void> {
-        const batch = writeBatch(db);
-
-        userIds.forEach(userId => {
-            if (userId !== ownerId) {
-                const accessRef = doc(db, 'users', userId, 'sharedLists', listId);
-                batch.set(accessRef, {
-                    accessGrantedAt: new Date().toISOString(),
-                    canEdit: true,
-                    listId: listId
-                });
-            }
-        });
-
-        await batch.commit();
     },
 
     // Get a shared bucket list
@@ -214,17 +192,12 @@ export const collaborativeListService = {
 
     // Get lists shared with user
     async getSharedWithMe(userId: string): Promise<SharedBucketList[]> {
-        const snapshot = await getDocs(collection(db, 'users', userId, 'sharedLists'));
-        const listIds = snapshot.docs.map(doc => doc.id);
-
-        const lists = await Promise.all(
-            listIds.map(async (listId) => {
-                const docSnap = await getDoc(doc(db, BUCKET_LISTS_COLLECTION, listId));
-                return docSnap.exists() ? { id: listId, ...docSnap.data() } as SharedBucketList : null;
-            })
+        const snapshot = await getDocs(
+            query(collection(db, BUCKET_LISTS_COLLECTION), where('sharedWith', 'array-contains', userId))
         );
-
-        return lists.filter(Boolean) as SharedBucketList[];
+        return snapshot.docs
+            .map(doc => ({ id: doc.id, ...doc.data() } as SharedBucketList))
+            .filter(list => list.ownerId !== userId);
     },
 
     // Update list name
@@ -246,7 +219,6 @@ export const collaborativeListService = {
         const newSharedWith = [...new Set([...list.sharedWith, ...userIds])];
 
         await updateDoc(listRef, { sharedWith: newSharedWith });
-        await this.grantAccess(listId, userIds, ownerId);
     },
 
     // Remove user from shared list
@@ -260,7 +232,6 @@ export const collaborativeListService = {
         const newSharedWith = list.sharedWith.filter(id => id !== userId);
 
         await updateDoc(listRef, { sharedWith: newSharedWith });
-        await deleteDoc(doc(db, 'users', userId, 'sharedLists', listId));
     },
 
     // Delete a shared list
@@ -276,13 +247,6 @@ export const collaborativeListService = {
 
         const batch = writeBatch(db);
         itemsSnapshot.docs.forEach(doc => batch.delete(doc.ref));
-
-        // Remove access for all shared users
-        list.sharedWith.forEach(sharedUserId => {
-            if (sharedUserId !== userId) {
-                batch.delete(doc(db, 'users', sharedUserId, 'sharedLists', listId));
-            }
-        });
 
         batch.delete(doc(db, BUCKET_LISTS_COLLECTION, listId));
 

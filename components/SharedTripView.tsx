@@ -32,7 +32,7 @@ export const SharedTripView: React.FC<{
   if (loading) {
     return (
       <div className="min-h-screen bg-[#14181c] flex items-center justify-center p-6">
-        <Shimmer className="w-full max-w-md h-96 rounded-2xl bg-[#1b2228]/50" />
+        <Shimmer type="card" />
       </div>
     );
   }
@@ -41,7 +41,7 @@ export const SharedTripView: React.FC<{
     return (
       <div className="min-h-screen bg-[#14181c] flex flex-col items-center justify-center p-6 text-center space-y-6">
         <div className="w-24 h-24 bg-[#2c3440] rounded-full flex items-center justify-center text-4xl mb-4">
-          <i className="fas fa-ghost text-[#567]" />
+          <i className="fas fa-ghost text-[#9ab]" />
         </div>
         <h2 className="text-3xl font-black text-white uppercase tracking-tight">Trip Not Found</h2>
         <p className="text-[#9ab] max-w-sm">This travel memory might be private, deleted, or the link is invalid.</p>

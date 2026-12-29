@@ -1,11 +1,10 @@
 import { jsPDF } from 'jspdf';
 import { toPng } from 'html-to-image';
-import { UserProfile, TravelLocation } from '../types';
+import { UserProfile } from '../types';
 
 export const exportService = {
     async generateTravelResume(
         profile: UserProfile,
-        locations: TravelLocation[],
         elementId: string
     ): Promise<void> {
         const element = document.getElementById(elementId);

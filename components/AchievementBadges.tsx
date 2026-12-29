@@ -1,5 +1,4 @@
 import React from 'react';
-import { Achievement } from '../types';
 import { calculateAchievements, getAchievementProgress } from '../services/achievementService';
 import { TravelLocation } from '../types';
 
@@ -21,13 +20,13 @@ export const AchievementBadges: React.FC<AchievementBadgesProps> = ({ locations 
                         <i className="fas fa-trophy text-[#ff8000]"></i>
                         Achievement Badges
                     </h2>
-                    <p className="text-[#567] text-xs mt-1">
+                    <p className="text-[#9ab] text-xs mt-1">
                         {unlockedCount} of {achievements.length} unlocked
                     </p>
                 </div>
                 <div className="text-right">
                     <div className="text-2xl font-black text-[#00e054]">{unlockedCount}</div>
-                    <div className="text-[10px] font-bold text-[#567] uppercase tracking-widest">Badges</div>
+                    <div className="text-xs font-bold text-[#9ab] uppercase tracking-widest">Badges</div>
                 </div>
             </div>
 
@@ -36,19 +35,19 @@ export const AchievementBadges: React.FC<AchievementBadgesProps> = ({ locations 
                 <div className="bg-[#1b2228] p-4 rounded-lg border border-[#2c3440]">
                     <div className="flex items-center gap-4">
                         <div className="w-12 h-12 bg-[#2c3440] rounded-full flex items-center justify-center">
-                            <i className={`fas ${next.icon} text-[#567] text-lg`}></i>
+                            <i className={`fas ${next.icon} text-[#9ab] text-lg`}></i>
                         </div>
                         <div className="flex-1">
-                            <div className="text-[10px] font-bold text-[#ff8000] uppercase tracking-widest mb-1">Next Achievement</div>
+                            <div className="text-xs font-bold text-[#ff8000] uppercase tracking-widest mb-1">Next Achievement</div>
                             <div className="text-white font-bold">{next.name}</div>
-                            <div className="text-[#567] text-xs">{next.description}</div>
+                            <div className="text-[#9ab] text-xs">{next.description}</div>
                             <div className="mt-2 bg-[#14181c] rounded-full h-2 overflow-hidden">
                                 <div
                                     className="h-full bg-gradient-to-r from-[#ff8000] to-[#00e054] transition-all duration-500"
                                     style={{ width: `${(progress / total) * 100}%` }}
                                 ></div>
                             </div>
-                            <div className="text-[10px] text-[#567] mt-1">{progress} / {total}</div>
+                            <div className="text-xs text-[#9ab] mt-1">{progress} / {total}</div>
                         </div>
                     </div>
                 </div>
@@ -69,17 +68,17 @@ export const AchievementBadges: React.FC<AchievementBadgesProps> = ({ locations 
                                 ? 'bg-gradient-to-br from-[#ff8000] to-[#00e054] shadow-lg shadow-[#00e054]/20'
                                 : 'bg-[#2c3440]'
                             }`}>
-                            <i className={`fas ${achievement.icon} text-xl ${achievement.unlockedAt ? 'text-white' : 'text-[#567]'
+                            <i className={`fas ${achievement.icon} text-xl ${achievement.unlockedAt ? 'text-white' : 'text-[#9ab]'
                                 }`}></i>
                         </div>
 
                         {/* Badge Info */}
                         <div className="text-center">
-                            <h3 className={`font-bold text-sm ${achievement.unlockedAt ? 'text-white' : 'text-[#567]'}`}>
+                            <h3 className={`font-bold text-sm ${achievement.unlockedAt ? 'text-white' : 'text-[#9ab]'}`}>
                                 {achievement.name}
                             </h3>
-                            <p className="text-[#567] text-[10px] mt-1">{achievement.description}</p>
-                            <p className="text-[#456] text-[9px] mt-2 uppercase tracking-wider">{achievement.condition}</p>
+                            <p className="text-[#9ab] text-xs mt-1">{achievement.description}</p>
+                            <p className="text-[#456] text-xs mt-2 uppercase tracking-wider">{achievement.condition}</p>
                         </div>
 
                         {/* Unlocked indicator */}

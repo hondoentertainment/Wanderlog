@@ -12,7 +12,7 @@ on:
 
 jobs:
   build-and-test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     steps:
       - uses: actions/checkout@v4
@@ -24,15 +24,10 @@ jobs:
           cache: npm
 
       - name: Install dependencies
-        run: |
-          if [ -f package-lock.json ]; then
-            npm ci
-          elif [ -f pnpm-lock.yaml ]; then
-            corepack enable pnpm
-            pnpm install --frozen-lockfile
-          else
-            npm install
-          fi
+        run: npm ci
+
+      - name: Types
+        run: npm run typecheck
 
       - name: Build
         run: npm run build
@@ -53,3 +48,20 @@ jobs:
           CI: true
           # Playwright `npm run dev` must bootstrap Firebase with a shaped config without repo secrets.
           VITE_CI_USE_FIREBASE_PLACEHOLDER: 'true'
+
+  # Security rules and signed-in journeys, against local Firebase emulators.
+  emulator:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:emulator

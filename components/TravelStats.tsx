@@ -39,11 +39,11 @@ const StatBox = ({ icon, label, value, color, bgColor }: { icon: string, label: 
     <div className={`absolute -right-4 -top-4 w-16 h-16 rounded-full blur-2xl ${bgColor} opacity-0 group-hover:opacity-100 transition-opacity duration-500`}></div>
     
     <div className={`w-10 h-10 rounded-lg bg-[#2c3440] flex items-center justify-center group-hover:scale-110 transition-transform`}>
-      <i className={`fas ${icon} text-lg text-[#567] group-hover:${color} transition-colors`}></i>
+      <i className={`fas ${icon} text-lg text-[#9ab] group-hover:${color} transition-colors`}></i>
     </div>
     <div>
       <div className="text-3xl font-black text-white tracking-tighter">{value}</div>
-      <div className="text-[9px] font-black text-[#9ab] uppercase tracking-widest mt-1">{label}</div>
+      <div className="text-xs font-black text-[#9ab] uppercase tracking-widest mt-1">{label}</div>
     </div>
   </div>
 );

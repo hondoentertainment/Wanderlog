@@ -7,7 +7,7 @@ export function shouldPublishToDiscoveryFeed(
   location: TravelLocation,
   profile?: UserProfile,
 ): boolean {
-  if (profile?.publishToDiscoveryFeed === false) return false;
+  if (profile?.publishToDiscoveryFeed !== true) return false;
   return Boolean(location.photoUrls?.length) && location.isVisited !== false;
 }
 

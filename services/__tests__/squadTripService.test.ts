@@ -13,9 +13,9 @@ const base = (id: string, name: string): SquadTrip => ({
 });
 
 describe('mergeSquadTrips', () => {
-  it('merges cloud-only trips without duplicating embedded ids', () => {
-    const embedded = [base('a', 'A')];
-    const cloud = [base('a', 'A-old'), base('b', 'B')];
+  it('merges cloud-only trips without duplicates, and the shared copy wins', () => {
+    const embedded = [base('a', 'A-old')];
+    const cloud = [base('a', 'A'), base('b', 'B')];
     const merged = mergeSquadTrips(embedded, cloud);
     expect(merged.map((t) => t.id).sort()).toEqual(['a', 'b']);
     expect(merged.find((t) => t.id === 'a')?.name).toBe('A');

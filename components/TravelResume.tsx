@@ -1,6 +1,7 @@
 
 import React from 'react';
 import { TravelLocation, UserProfile, TravelDNA, LocationType } from '../types';
+import { visitYear } from '../utils/dates';
 import { calculateAchievements } from '../services/achievementService';
 
 interface TravelResumeProps {
@@ -75,7 +76,7 @@ const DNARadarChart: React.FC<{ dna: TravelDNA }> = ({ dna }) => {
                         <text
                             key={i}
                             x={x} y={y}
-                            className="fill-[#333] text-[9px] font-bold uppercase tracking-widest text-center"
+                            className="fill-[#333] text-xs font-bold uppercase tracking-widest text-center"
                             textAnchor="middle"
                             dominantBaseline="middle"
                         >
@@ -148,7 +149,7 @@ export const TravelResume: React.FC<TravelResumeProps> = ({ profile, locations, 
                         <h3 className="text-xs font-black uppercase tracking-[0.2em] text-slate-400 border-b pb-1">Expertise</h3>
                         <div className="flex flex-wrap gap-2">
                             {profile.travelStyle.map(style => (
-                                <span key={style} className="bg-slate-900 text-white px-2 py-1 text-[9px] font-black uppercase tracking-tighter rounded-sm">
+                                <span key={style} className="bg-slate-900 text-white px-2 py-1 text-xs font-black uppercase tracking-tighter rounded-sm">
                                     {style}
                                 </span>
                             ))}
@@ -186,14 +187,14 @@ export const TravelResume: React.FC<TravelResumeProps> = ({ profile, locations, 
                                     <div className="absolute left-[3px] top-4 bottom-[-32px] w-[2px] bg-slate-100 group-last:hidden"></div>
                                     <div className="flex justify-between items-start mb-1">
                                         <h4 className="text-xl font-black uppercase italic tracking-tight text-slate-900">{loc.name}</h4>
-                                        <span className="text-xs font-black text-slate-400 uppercase tracking-widest">{new Date(loc.dateVisited).getFullYear()}</span>
+                                        <span className="text-xs font-black text-slate-400 uppercase tracking-widest">{visitYear(loc.dateVisited)}</span>
                                     </div>
                                     <div className="flex items-center gap-2 mb-2">
-                                        <span className="text-[10px] font-black uppercase tracking-[0.2em] text-[#00e054]">{loc.type}</span>
+                                        <span className="text-xs font-black uppercase tracking-[0.2em] text-[#00e054]">{loc.type}</span>
                                         <div className="w-1 h-1 bg-slate-300 rounded-full"></div>
                                         <div className="flex gap-0.5">
                                             {[...Array(5)].map((_, i) => (
-                                                <i key={i} className={`fas fa-star text-[8px] ${i < loc.rating ? 'text-yellow-400' : 'text-slate-200'}`}></i>
+                                                <i key={i} className={`fas fa-star text-xs ${i < loc.rating ? 'text-yellow-400' : 'text-slate-200'}`}></i>
                                             ))}
                                         </div>
                                     </div>
@@ -214,8 +215,8 @@ export const TravelResume: React.FC<TravelResumeProps> = ({ profile, locations, 
                                     <div className="w-16 h-16 mx-auto bg-slate-50 rounded-full flex items-center justify-center mb-2 border-2 border-slate-100 group-hover:border-[#00e054] transition-colors">
                                         <i className={`fas ${ach.icon} text-xl text-slate-800`}></i>
                                     </div>
-                                    <h5 className="text-[10px] font-black uppercase tracking-tighter text-slate-900 mb-1">{ach.name}</h5>
-                                    <p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest leading-none">{new Date(ach.unlockedAt!).toLocaleDateString()}</p>
+                                    <h5 className="text-xs font-black uppercase tracking-tighter text-slate-900 mb-1">{ach.name}</h5>
+                                    <p className="text-xs font-bold text-slate-400 uppercase tracking-widest leading-none">{new Date(ach.unlockedAt!).toLocaleDateString()}</p>
                                 </div>
                             ))}
                             {achievements.length === 0 && (
@@ -232,7 +233,7 @@ export const TravelResume: React.FC<TravelResumeProps> = ({ profile, locations, 
                     <i className="fas fa-location-arrow text-slate-900"></i>
                     <span className="text-xs font-black uppercase tracking-tighter">Wanderlog Travel Intelligence v1.7</span>
                 </div>
-                <p className="text-[8px] font-bold uppercase tracking-[0.5em]">This document is a certified record of exploration</p>
+                <p className="text-xs font-bold uppercase tracking-[0.5em]">This document is a certified record of exploration</p>
             </div>
         </div>
     );

@@ -34,7 +34,7 @@ export const CompanionFilterChips: React.FC<CompanionFilterChipsProps> = ({
         type="button"
         data-testid={`companion-filter-${c}`}
         onClick={() => onChange(selected === c ? null : c)}
-        className={`px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-tighter transition-all ${
+        className={`px-3 py-1.5 rounded-full text-xs font-black uppercase tracking-tighter transition-all ${
           selected === c
             ? 'bg-[#00e054] text-[#14181c]'
             : 'bg-[#2c3440] text-[#9ab] hover:text-white'

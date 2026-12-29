@@ -128,7 +128,7 @@ export const FriendsHub: React.FC = () => {
 
   if (!user) {
     return (
-      <p className="text-[#567] text-sm text-center py-12">Sign in to connect with other travelers.</p>
+      <p className="text-[#9ab] text-sm text-center py-12">Sign in to connect with other travelers.</p>
     );
   }
 
@@ -141,13 +141,13 @@ export const FriendsHub: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div>
           <h2 className="text-3xl font-black text-white tracking-tighter uppercase italic">Friends</h2>
-          <p className="text-[#567] text-sm font-bold uppercase tracking-widest mt-1">
+          <p className="text-[#9ab] text-sm font-bold uppercase tracking-widest mt-1">
             Find travelers and compare stats
           </p>
         </div>
         <Button
           variant="ghost"
-          className="!text-[9px] border border-[#2c3440]"
+          className="text-xs border border-[#2c3440]"
           data-testid="enable-friend-notifications"
           onClick={() =>
             ensureNotificationPermission().then((ok) =>
@@ -171,13 +171,13 @@ export const FriendsHub: React.FC = () => {
       )}
 
       <section className="space-y-3 border border-[#2c3440] rounded-xl p-6 bg-[#1b2228]/50">
-        <h3 className="text-[10px] font-black text-[#9ab] uppercase tracking-widest">Friend activity</h3>
+        <h3 className="text-xs font-black text-[#9ab] uppercase tracking-widest">Friend activity</h3>
         <SocialActivityFeed friendIds={friends.map((f) => f.friendId)} />
       </section>
 
       {pending.length > 0 && (
         <section className="space-y-3 border border-[#00e054]/30 rounded-xl p-6 bg-[#00e054]/5">
-          <h3 className="text-[10px] font-black text-[#00e054] uppercase tracking-widest">
+          <h3 className="text-xs font-black text-[#00e054] uppercase tracking-widest">
             Pending requests ({pending.length})
           </h3>
           {pending.map((req) => (
@@ -189,10 +189,10 @@ export const FriendsHub: React.FC = () => {
                 {req.fromUserName || 'Traveler'}
               </span>
               <div className="flex gap-2">
-                <Button variant="primary" className="!text-[9px]" onClick={() => accept(req.id)}>
+                <Button variant="primary" className="text-xs" onClick={() => accept(req.id)}>
                   Accept
                 </Button>
-                <Button variant="ghost" className="!text-[9px]" onClick={() => reject(req.id)}>
+                <Button variant="ghost" className="text-xs" onClick={() => reject(req.id)}>
                   Decline
                 </Button>
               </div>
@@ -202,7 +202,7 @@ export const FriendsHub: React.FC = () => {
       )}
 
       <section className="space-y-4 border border-[#2c3440] rounded-xl p-6 bg-[#1b2228]/50">
-        <h3 className="text-[10px] font-black text-[#9ab] uppercase tracking-widest">Find friends</h3>
+        <h3 className="text-xs font-black text-[#9ab] uppercase tracking-widest">Find friends</h3>
         <div className="flex gap-2">
           <input
             type="text"
@@ -217,7 +217,7 @@ export const FriendsHub: React.FC = () => {
             Search
           </Button>
         </div>
-        <p className="text-[10px] text-[#567]">Uses indexed name search (min 2 characters).</p>
+        <p className="text-xs text-[#9ab]">Type at least 2 letters of their name.</p>
         <ul className="space-y-2">
           {results.map((r) => (
             <li
@@ -225,7 +225,7 @@ export const FriendsHub: React.FC = () => {
               className="flex items-center justify-between gap-3 p-3 bg-[#14181c] rounded-lg border border-[#2c3440]"
             >
               <span className="text-sm font-bold text-white">{r.name}</span>
-              <Button variant="ghost" className="!text-[9px]" onClick={() => sendRequest(r.id, r.name)}>
+              <Button variant="ghost" className="text-xs" onClick={() => sendRequest(r.id, r.name)}>
                 Add
               </Button>
             </li>
@@ -234,11 +234,11 @@ export const FriendsHub: React.FC = () => {
       </section>
 
       <section className="space-y-3">
-        <h3 className="text-[10px] font-black text-[#9ab] uppercase tracking-widest">
+        <h3 className="text-xs font-black text-[#9ab] uppercase tracking-widest">
           Your friends ({friends.length})
         </h3>
         {friends.length === 0 ? (
-          <p className="text-[#567] text-xs">No friends yet. Search above to connect.</p>
+          <p className="text-[#9ab] text-xs">No friends yet. Search above to connect.</p>
         ) : (
           friends.map((f) => {
             const label = friendLabels[f.friendId];
@@ -252,7 +252,7 @@ export const FriendsHub: React.FC = () => {
                   {label?.avatar ? (
                     <img src={label.avatar} alt="" className="w-8 h-8 rounded-full object-cover" />
                   ) : (
-                    <div className="w-8 h-8 rounded-full bg-[#2c3440] flex items-center justify-center text-[10px] font-black text-[#9ab]">
+                    <div className="w-8 h-8 rounded-full bg-[#2c3440] flex items-center justify-center text-xs font-black text-[#9ab]">
                       {name.charAt(0)}
                     </div>
                   )}
@@ -261,7 +261,7 @@ export const FriendsHub: React.FC = () => {
                 <div className="flex gap-2 shrink-0">
                   <Button
                     variant="secondary"
-                    className="!text-[9px]"
+                    className="text-xs"
                     data-testid={`compare-friend-${f.friendId}`}
                     isLoading={loadingCompare && comparingId === f.friendId}
                     onClick={() => compareWithFriend(f.friendId)}
@@ -270,7 +270,7 @@ export const FriendsHub: React.FC = () => {
                   </Button>
                   <Button
                     variant="ghost"
-                    className="!text-[9px] text-red-400"
+                    className="text-xs text-red-400"
                     onClick={() =>
                       friendService.removeFriend(user.uid, f.friendId).then(() =>
                         showToast('Friend removed', 'info'),

@@ -14,7 +14,7 @@ interface RwaHotelInvestProps {
 export const RwaHotelInvest: React.FC<RwaHotelInvestProps> = ({ location, userCredits = 0, onPurchaseComplete, onClose }) => {
     // Determine target asset data
     const propertyName = location?.name || "Villa Treville";
-    const propertyDest = location?.parentRegion || location?.tags?.join(', ') || "Amalfi Coast, Italy";
+    const propertyDest = "Amalfi Coast, Italy";
     const [tokens, setTokens] = useState(1);
     const tokenPrice = 500; // $500 per fractional stake
     const apy = 11.2; // 11.2% APY in credits
@@ -53,11 +53,11 @@ export const RwaHotelInvest: React.FC<RwaHotelInvestProps> = ({ location, userCr
 
                     <div className="bg-[#14181c] border border-[#2c3440] rounded-xl p-5 mb-8 text-left shadow-inner">
                         <div className="flex justify-between text-xs mb-3 border-b border-[#2c3440] pb-2">
-                            <span className="text-[#567] uppercase font-black tracking-widest">Projected Yield</span>
+                            <span className="text-[#9ab] uppercase font-black tracking-widest">Projected Yield</span>
                             <span className="text-[#00e054] font-mono font-bold">${(tokens * tokenPrice * (apy / 100)).toFixed(2)} / yr</span>
                         </div>
                         <div className="flex justify-between text-xs">
-                            <span className="text-[#567] uppercase font-black tracking-widest">Dividend Payout</span>
+                            <span className="text-[#9ab] uppercase font-black tracking-widest">Dividend Payout</span>
                             <span className="text-white font-bold">Wanderlog Credits</span>
                         </div>
                     </div>
@@ -84,7 +84,7 @@ export const RwaHotelInvest: React.FC<RwaHotelInvestProps> = ({ location, userCr
 
                     <div className="relative z-20 p-8 w-full flex justify-between items-end">
                         <div>
-                            <div className="bg-[#ffbb00] text-[#14181c] text-[10px] font-black uppercase px-3 py-1.5 rounded-sm inline-block mb-4 tracking-widest shadow-[0_0_15px_rgba(255,187,0,0.4)]">
+                            <div className="bg-[#ffbb00] text-[#14181c] text-xs font-black uppercase px-3 py-1.5 rounded-sm inline-block mb-4 tracking-widest shadow-[0_0_15px_rgba(255,187,0,0.4)]">
                                 Institutional Grade RWA
                             </div>
                             <h2 className="text-white text-4xl md:text-5xl font-black uppercase tracking-tighter leading-none mb-2 drop-shadow-lg">{propertyName}</h2>
@@ -95,12 +95,12 @@ export const RwaHotelInvest: React.FC<RwaHotelInvestProps> = ({ location, userCr
                         <div className="hidden md:flex flex-col items-end">
                             <div className="bg-[#1b2228]/80 backdrop-blur border border-[#2c3440] px-4 py-2 rounded-lg flex gap-4 text-center">
                                 <div>
-                                    <span className="block text-[9px] text-[#567] uppercase font-black tracking-widest">Asset Class</span>
+                                    <span className="block text-xs text-[#9ab] uppercase font-black tracking-widest">Asset Class</span>
                                     <span className="block text-white text-xs font-bold uppercase">Hospitality</span>
                                 </div>
                                 <div className="w-px bg-[#2c3440]"></div>
                                 <div>
-                                    <span className="block text-[9px] text-[#567] uppercase font-black tracking-widest">Your Rating</span>
+                                    <span className="block text-xs text-[#9ab] uppercase font-black tracking-widest">Your Rating</span>
                                     <span className="block text-[#ffbb00] text-xs font-bold uppercase"><i className="fas fa-star mr-1"></i>5.0</span>
                                 </div>
                             </div>
@@ -112,28 +112,28 @@ export const RwaHotelInvest: React.FC<RwaHotelInvestProps> = ({ location, userCr
                     {/* Left Column: Asset Details */}
                     <div className="space-y-8">
                         <div>
-                            <h4 className="text-[11px] text-[#567] flex items-center gap-2 uppercase font-black tracking-widest mb-4 border-b border-[#2c3440] pb-3">
+                            <h4 className="text-xs text-[#9ab] flex items-center gap-2 uppercase font-black tracking-widest mb-4 border-b border-[#2c3440] pb-3">
                                 <i className="fas fa-chart-pie text-[#00e054]"></i> Asset Thesis
                             </h4>
                             <p className="text-[#9ab] text-sm leading-relaxed mb-4">
                                 You previously stayed at <strong>{propertyName}</strong> and rated it a perfect 5 stars. Institutional demand for boutique hospitality is surging. Transition from a guest to an owner by acquiring fractional smart-contract stakes on the Wanderlog network.
                             </p>
-                            <p className="text-[#567] text-xs leading-relaxed italic border-l-2 border-[#2c3440] pl-3">
+                            <p className="text-[#9ab] text-xs leading-relaxed italic border-l-2 border-[#2c3440] pl-3">
                                 Dividends are auto-liquidated and deposited quarterly into your Wanderlog Travel Wallet to fund your next adventure.
                             </p>
                         </div>
 
                         <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                             <div className="bg-[#14181c] p-5 rounded-xl border border-[#2c3440] shadow-inner">
-                                <span className="text-[#567] text-[10px] uppercase font-black tracking-widest block mb-2">Target Yield</span>
-                                <span className="text-[#00e054] text-3xl font-black drop-shadow-[0_0_10px_rgba(0,224,84,0.3)]">{apy}% <span className="text-[10px] text-[#567] uppercase tracking-widest align-middle">APY</span></span>
+                                <span className="text-[#9ab] text-xs uppercase font-black tracking-widest block mb-2">Target Yield</span>
+                                <span className="text-[#00e054] text-3xl font-black drop-shadow-[0_0_10px_rgba(0,224,84,0.3)]">{apy}% <span className="text-xs text-[#9ab] uppercase tracking-widest align-middle">APY</span></span>
                             </div>
                             <div className="bg-[#14181c] p-5 rounded-xl border border-[#2c3440] shadow-inner">
-                                <span className="text-[#567] text-[10px] uppercase font-black tracking-widest block mb-2">Token Price</span>
+                                <span className="text-[#9ab] text-xs uppercase font-black tracking-widest block mb-2">Token Price</span>
                                 <span className="text-white text-3xl font-light font-mono">${tokenPrice}</span>
                             </div>
                             <div className="bg-[#14181c] p-5 rounded-xl border border-[#2c3440] shadow-inner col-span-2 md:col-span-1">
-                                <span className="text-[#567] text-[10px] uppercase font-black tracking-widest block mb-2">Lockup Period</span>
+                                <span className="text-[#9ab] text-xs uppercase font-black tracking-widest block mb-2">Lockup Period</span>
                                 <span className="text-white text-xl font-black uppercase">12 Months</span>
                             </div>
                         </div>
@@ -141,10 +141,10 @@ export const RwaHotelInvest: React.FC<RwaHotelInvestProps> = ({ location, userCr
                         <div className="bg-[#14181c] border border-[#2c3440] p-6 rounded-xl relative overflow-hidden">
                             <div className="absolute right-0 top-0 h-full w-1/3 bg-gradient-to-l from-[#00e054]/5 to-transparent pointer-events-none"></div>
                             <div className="flex justify-between items-end mb-3">
-                                <span className="text-[11px] text-[#9ab] uppercase font-black tracking-widest">Syndicate Funding</span>
+                                <span className="text-xs text-[#9ab] uppercase font-black tracking-widest">Syndicate Funding</span>
                                 <div className="text-right">
                                     <span className="text-white text-sm font-bold font-mono block">$4,250,500</span>
-                                    <span className="text-[#567] text-[9px] uppercase tracking-widest">of $5M Goal</span>
+                                    <span className="text-[#9ab] text-xs uppercase tracking-widest">of $5M Goal</span>
                                 </div>
                             </div>
                             <div className="w-full h-3 bg-[#0a0a0b] rounded-full overflow-hidden shadow-inner border border-[#2c3440]">
@@ -152,7 +152,7 @@ export const RwaHotelInvest: React.FC<RwaHotelInvestProps> = ({ location, userCr
                                     <div className="absolute inset-0 bg-[linear-gradient(45deg,rgba(255,255,255,0.2)25%,transparent_25%,transparent_50%,rgba(255,255,255,0.2)50%,rgba(255,255,255,0.2)75%,transparent_75%,transparent)] bg-[length:1rem_1rem] animate-shimmer"></div>
                                 </div>
                             </div>
-                            <p className="text-[#00e054] text-[9px] font-black uppercase tracking-widest mt-3 text-right">Closing in 4 days</p>
+                            <p className="text-[#00e054] text-xs font-black uppercase tracking-widest mt-3 text-right">Closing in 4 days</p>
                         </div>
                     </div>
 
@@ -167,20 +167,20 @@ export const RwaHotelInvest: React.FC<RwaHotelInvestProps> = ({ location, userCr
 
                             <div className="space-y-6">
                                 <div>
-                                    <label className="text-[10px] text-[#567] uppercase font-black tracking-widest block mb-3">Quantity Selection</label>
+                                    <label className="text-xs text-[#9ab] uppercase font-black tracking-widest block mb-3">Quantity Selection</label>
                                     <div className="flex items-center justify-between bg-[#0a0a0b] border border-[#2c3440] rounded-xl p-2 shadow-inner">
                                         <button
-                                            className="w-12 h-12 flex items-center justify-center text-[#567] hover:text-white bg-[#14181c] rounded-lg hover:bg-[#2c3440] transition-colors"
+                                            className="w-12 h-12 flex items-center justify-center text-[#9ab] hover:text-white bg-[#14181c] rounded-lg hover:bg-[#2c3440] transition-colors"
                                             onClick={() => setTokens(Math.max(1, tokens - 1))}
                                         >
                                             <i className="fas fa-minus"></i>
                                         </button>
                                         <div className="text-center">
                                             <span className="text-white font-mono text-3xl font-light">{tokens}</span>
-                                            <span className="block text-[#567] text-[8px] uppercase tracking-widest font-black">Tokens</span>
+                                            <span className="block text-[#9ab] text-xs uppercase tracking-widest font-black">Tokens</span>
                                         </div>
                                         <button
-                                            className="w-12 h-12 flex items-center justify-center text-[#567] hover:text-white bg-[#14181c] rounded-lg hover:bg-[#2c3440] transition-colors"
+                                            className="w-12 h-12 flex items-center justify-center text-[#9ab] hover:text-white bg-[#14181c] rounded-lg hover:bg-[#2c3440] transition-colors"
                                             onClick={() => setTokens(tokens + 1)}
                                         >
                                             <i className="fas fa-plus"></i>
@@ -190,12 +190,12 @@ export const RwaHotelInvest: React.FC<RwaHotelInvestProps> = ({ location, userCr
 
                                 <div className="bg-[#0a0a0b] p-5 rounded-xl border border-[#2c3440] space-y-4 shadow-inner">
                                     <div className="flex justify-between items-center pb-4 border-b border-[#2c3440] border-dashed">
-                                        <span className="text-[#567] text-[10px] font-black tracking-widest uppercase">Per Token (USD)</span>
+                                        <span className="text-[#9ab] text-xs font-black tracking-widest uppercase">Per Token (USD)</span>
                                         <span className="text-white font-mono text-sm">${tokenPrice.toLocaleString()}</span>
                                     </div>
                                     <div className="flex justify-between items-center bg-[#14181c] p-2 mt-2 -mx-2 rounded-lg">
-                                        <span className="text-[#567] text-[10px] font-black tracking-widest uppercase">Wallet</span>
-                                        <span className={`font-mono text-[10px] ${userCredits >= totalCost ? 'text-white' : 'text-red-500'}`}>${userCredits.toLocaleString()}</span>
+                                        <span className="text-[#9ab] text-xs font-black tracking-widest uppercase">Wallet</span>
+                                        <span className={`font-mono text-xs ${userCredits >= totalCost ? 'text-white' : 'text-red-500'}`}>${userCredits.toLocaleString()}</span>
                                     </div>
                                     <div className="flex justify-between items-center pt-2">
                                         <span className="text-[#9ab] text-xs font-black uppercase tracking-widest">Gross Capital</span>
@@ -215,7 +215,7 @@ export const RwaHotelInvest: React.FC<RwaHotelInvestProps> = ({ location, userCr
                                 <i className="fab fa-ethereum mr-2 group-hover:animate-pulse"></i>
                                 MINT FRACTIONAL STAKE
                             </Button>
-                            <div className="flex items-center justify-center gap-4 mt-5 text-[9px] text-[#567] uppercase tracking-widest font-black">
+                            <div className="flex items-center justify-center gap-4 mt-5 text-xs text-[#9ab] uppercase tracking-widest font-black">
                                 <span className="flex items-center gap-1"><i className="fas fa-shield-alt text-[#40bcf4]"></i> Audited</span>
                                 <span className="flex items-center gap-1"><i className="fas fa-link text-[#ffbb00]"></i> On-Chain</span>
                             </div>

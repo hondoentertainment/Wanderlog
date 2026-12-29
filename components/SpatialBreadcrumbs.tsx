@@ -17,14 +17,14 @@ export const SpatialBreadcrumbs: React.FC<SpatialBreadcrumbsProps> = ({ onClose,
                         <h3 className="text-white font-black uppercase text-sm tracking-widest flex items-center gap-2">
                             <i className="fas fa-map-pin text-[#40bcf4]"></i> Drop Spatial Note
                         </h3>
-                        <button onClick={onClose} className="text-[#567] hover:text-white transition-colors w-6 h-6 flex items-center justify-center">
+                        <button onClick={onClose} className="text-[#9ab] hover:text-white transition-colors w-6 h-6 flex items-center justify-center">
                             <i className="fas fa-times"></i>
                         </button>
                     </div>
                 </div>
 
                 <div className="p-6 space-y-4">
-                    <p className="text-[10px] text-[#9ab] uppercase tracking-widest font-bold leading-relaxed">Anchor a persistent AR note for your Squad at this exact GPS coordinate.</p>
+                    <p className="text-xs text-[#9ab] uppercase tracking-widest font-bold leading-relaxed">Anchor a persistent AR note for your Squad at this exact GPS coordinate.</p>
 
                     <textarea
                         value={note}

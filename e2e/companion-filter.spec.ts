@@ -1,20 +1,16 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('Companion filter on World view', () => {
-  test('filters memories by companion type', async ({ page }) => {
-    await page.goto('/');
-    await expect(page.locator('#main-search-input')).toBeVisible({ timeout: 20000 });
+test('filters memories by who came along', async ({ page }) => {
+  await page.goto('/');
+  const count = page.getByTestId('memories-count');
+  await expect(count).toHaveText('2 memories');
 
-    await expect(page.getByTestId('memories-count')).toContainText('2 Memories');
+  await page.getByTestId('companion-filter-family').click();
+  await expect(count).toHaveText('1 memory (family), 2 total');
 
-    await page.getByTestId('companion-filter-family').click();
-    await expect(page.getByTestId('memories-count')).toContainText('1 Memories');
-    await expect(page.getByTestId('memories-count')).toContainText('family');
+  await page.getByTestId('companion-filter-solo').click();
+  await expect(count).toContainText('1 memory (solo)');
 
-    await page.getByTestId('companion-filter-solo').click();
-    await expect(page.getByTestId('memories-count')).toContainText('1 Memories');
-
-    await page.getByTestId('companion-filter-solo').click();
-    await expect(page.getByTestId('memories-count')).toContainText('2 Memories');
-  });
+  await page.getByTestId('companion-filter-solo').click();
+  await expect(count).toHaveText('2 memories');
 });

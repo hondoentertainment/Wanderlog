@@ -31,7 +31,7 @@ export const FlightTracker: React.FC<FlightTrackerProps> = ({ destination }) => 
                 </div>
                 <div className="text-right">
                     <span className="text-[#00e054] font-bold text-lg">${minPrice}</span>
-                    <p className="text-[10px] text-[#14181c] font-bold uppercase tracking-wide bg-[#00e054] rounded px-1.5 py-0.5 inline-block ml-2 shadow-[0_0_10px_rgba(0,224,84,0.3)] animate-pulse">Buy Now</p>
+                    <p className="text-xs text-[#14181c] font-bold uppercase tracking-wide bg-[#00e054] rounded px-1.5 py-0.5 inline-block ml-2 shadow-[0_0_10px_rgba(0,224,84,0.3)] animate-pulse">Buy Now</p>
                 </div>
             </div>
 
@@ -47,7 +47,7 @@ export const FlightTracker: React.FC<FlightTrackerProps> = ({ destination }) => 
                                 style={{ height }}
                             ></div>
                             {/* Tooltip */}
-                            <div className="opacity-0 group-hover:opacity-100 absolute -top-7 left-1/2 -translate-x-1/2 bg-black text-white text-[10px] py-0.5 px-2 rounded pointer-events-none transition-opacity whitespace-nowrap shadow-lg border border-[#2c3440] z-20">
+                            <div className="opacity-0 group-hover:opacity-100 absolute -top-7 left-1/2 -translate-x-1/2 bg-black text-white text-xs py-0.5 px-2 rounded pointer-events-none transition-opacity whitespace-nowrap shadow-lg border border-[#2c3440] z-20">
                                 ${price}
                             </div>
                         </div>
@@ -55,7 +55,7 @@ export const FlightTracker: React.FC<FlightTrackerProps> = ({ destination }) => 
                 })}
             </div>
 
-            <div className="flex justify-between text-[9px] text-[#567] mt-2 border-t border-[#2c3440] pt-2">
+            <div className="flex justify-between text-xs text-[#9ab] mt-2 border-t border-[#2c3440] pt-2">
                 <span>90 Days Ago</span>
                 <span>Today</span>
             </div>

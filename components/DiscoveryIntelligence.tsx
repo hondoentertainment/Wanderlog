@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { TravelLocation, UserProfile } from '../types';
+import { TravelLocation } from '../types';
 import { getDiscoveryContext, DiscoveryContext, generateItinerary, exportItineraryToICS, getLocationDetails } from '../services/geminiService';
 import { Button } from './Button';
 import { useToast } from './Toast';
@@ -7,17 +7,17 @@ import { useToast } from './Toast';
 interface DiscoveryIntelligenceProps {
     location: TravelLocation;
     visitedLocations: TravelLocation[];
-    profile: UserProfile;
     onLogVisit: (loc: TravelLocation) => void;
-    onSaveToWishlist: (name: string) => void;
+    onRemove: (loc: TravelLocation) => void;
+    onBack: () => void;
 }
 
 export const DiscoveryIntelligence: React.FC<DiscoveryIntelligenceProps> = ({
     location,
     visitedLocations,
-    profile,
     onLogVisit,
-    onSaveToWishlist
+    onRemove,
+    onBack
 }) => {
     const [context, setContext] = useState<DiscoveryContext | null>(null);
     const [loading, setLoading] = useState(true);
@@ -29,7 +29,7 @@ export const DiscoveryIntelligence: React.FC<DiscoveryIntelligenceProps> = ({
         const fetchContext = async () => {
             setLoading(true);
             try {
-                const data = await getDiscoveryContext(location.name, visitedLocations, profile);
+                const data = await getDiscoveryContext(location.name, visitedLocations);
                 setContext(data);
             } catch (e) {
                 console.error(e);
@@ -44,8 +44,9 @@ export const DiscoveryIntelligence: React.FC<DiscoveryIntelligenceProps> = ({
         setIsPlanning(true);
         showToast(`Jules is crafting an itinerary for ${location.name}...`, 'info');
         try {
-            const details = await getLocationDetails(location.name, location.type as any);
-            const data = await generateItinerary(location.name, location.type as any, details.description, details.attractions);
+            const details = await getLocationDetails(location.name);
+            const data = await generateItinerary(location.name, details.attractions);
+            if (data.length === 0) throw new Error('No itinerary came back');
             setItinerary(data);
             showToast("Trip planned! See below.", 'success');
         } catch (e) {
@@ -67,6 +68,9 @@ export const DiscoveryIntelligence: React.FC<DiscoveryIntelligenceProps> = ({
 
     return (
         <div className="space-y-12 animate-in fade-in slide-in-from-bottom-4 duration-700">
+            <Button variant="ghost" onClick={onBack}>
+                <i className="fas fa-arrow-left" aria-hidden="true" /> All places
+            </Button>
             {/* Hero Section */}
             <div className="relative h-64 md:h-80 rounded-3xl overflow-hidden bg-[#1b2228] border border-[#2c3440]">
                 <div className="absolute inset-0 bg-gradient-to-br from-[#1b2228] via-[#2c3440] to-[#141d26] flex items-center justify-center">
@@ -79,8 +83,8 @@ export const DiscoveryIntelligence: React.FC<DiscoveryIntelligenceProps> = ({
                         <h1 className="text-4xl md:text-5xl font-black text-white tracking-tighter uppercase italic">{location.name}</h1>
                     </div>
                     <div className="flex gap-3">
-                        <Button variant="ghost" className="bg-[#40bcf4]/20 border border-[#40bcf4]/30 text-[#40bcf4] hover:bg-[#40bcf4] hover:text-[#14181c] transition-all font-black uppercase tracking-widest text-xs px-8 py-4 rounded-full" onClick={() => onSaveToWishlist(location.name)}>Save for Later</Button>
-                        <Button variant="ghost" className="bg-[#00e054] text-[#14181c] hover:bg-white transition-all font-black uppercase tracking-widest text-xs px-8 py-4 rounded-full" onClick={() => onLogVisit(location)}>Log Visit</Button>
+                        <Button variant="ghost" className="px-6 py-4 rounded-full" onClick={() => onRemove(location)}>Remove</Button>
+                        <Button variant="ghost" className="bg-[#00e054] text-[#14181c] hover:bg-white transition-all font-black uppercase tracking-widest text-xs px-8 py-4 rounded-full" onClick={() => onLogVisit(location)}>I went here</Button>
                     </div>
                 </div>
             </div>
@@ -102,19 +106,15 @@ export const DiscoveryIntelligence: React.FC<DiscoveryIntelligenceProps> = ({
                             </div>
                         ) : (
                             <p className="text-[#9ab] text-lg leading-relaxed font-medium italic">
-                                "{context?.rationale}"
+                                {context?.rationale ?? location.wishlistData?.discoveryRationale ?? 'Jules is not available right now. Try again later.'}
                             </p>
                         )}
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div className="grid grid-cols-1 gap-8">
                         <div className="bg-[#1b2228]/40 border border-[#2c3440] p-8 rounded-3xl">
-                            <h4 className="text-[10px] font-black text-[#567] uppercase tracking-widest mb-4">Best Time to Visit</h4>
-                            <p className="text-xl font-black text-white uppercase italic">{context?.bestTime || 'Anytime'}</p>
-                        </div>
-                        <div className="bg-[#1b2228]/40 border border-[#2c3440] p-8 rounded-3xl">
-                            <h4 className="text-[10px] font-black text-[#567] uppercase tracking-widest mb-4">Discovery Status</h4>
-                            <p className="text-xl font-black text-[#40bcf4] uppercase italic">Strong Match</p>
+                            <h4 className="text-xs font-black text-[#9ab] uppercase tracking-widest mb-4">Best Time to Visit</h4>
+                            <p className="text-xl font-black text-white uppercase italic">{context?.bestTime || 'Not known'}</p>
                         </div>
                     </div>
                 </div>
@@ -130,12 +130,12 @@ export const DiscoveryIntelligence: React.FC<DiscoveryIntelligenceProps> = ({
                                 (context?.similarTo || []).map((name, i) => (
                                     <div key={i} className="flex items-center justify-between p-4 bg-[#2c3440]/30 rounded-2xl border border-[#2c3440]/50 group hover:border-[#40bcf4]/50 transition-all cursor-pointer">
                                         <span className="text-white font-black uppercase text-xs tracking-tighter">{name}</span>
-                                        <i className="fas fa-chevron-right text-[#567] text-[10px] group-hover:text-[#40bcf4] transition-colors"></i>
+                                        <i className="fas fa-chevron-right text-[#9ab] text-xs group-hover:text-[#40bcf4] transition-colors"></i>
                                     </div>
                                 ))
                             )}
                             {(!loading && (!context?.similarTo || context.similarTo.length === 0)) && (
-                                <p className="text-[10px] text-[#567] font-bold uppercase tracking-widest text-center py-4">A unique first step for you</p>
+                                <p className="text-xs text-[#9ab] font-bold uppercase tracking-widest text-center py-4">Nothing like it on your list yet</p>
                             )}
                         </div>
                     </div>
@@ -148,10 +148,10 @@ export const DiscoveryIntelligence: React.FC<DiscoveryIntelligenceProps> = ({
                             <div className="bg-[#1b2228]/80 border border-[#2c3440] p-6 rounded-2xl max-h-96 overflow-y-auto custom-scrollbar">
                                 {itinerary.map((day, idx) => (
                                     <div key={idx} className="mb-6 last:mb-0">
-                                        <h5 className="text-[10px] font-black text-[#00e054] uppercase mb-2">Day {day.day}: {day.title}</h5>
+                                        <h5 className="text-xs font-black text-[#00e054] uppercase mb-2">Day {day.day}: {day.title}</h5>
                                         <ul className="space-y-2">
                                             {day.activities.map((act: string, aIdx: number) => (
-                                                <li key={aIdx} className="text-[11px] text-[#def] flex items-start gap-2">
+                                                <li key={aIdx} className="text-xs text-[#def] flex items-start gap-2">
                                                     <span className="w-1 h-1 rounded-full bg-[#456] mt-1.5 shrink-0"></span>
                                                     {act}
                                                 </li>

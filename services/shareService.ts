@@ -1,7 +1,7 @@
 import {
     doc, setDoc, getDoc, updateDoc, deleteDoc,
     collection, addDoc, getDocs, query, where,
-    increment, onSnapshot, serverTimestamp
+    increment, onSnapshot
 } from 'firebase/firestore';
 import { db, usingPlaceholderFirebase } from './firebaseConfig';
 import { ShareScope, SharedTrip, SharedTripComment, TravelLocation } from '../types';
@@ -14,7 +14,7 @@ export const shareService = {
         location: TravelLocation,
         userId: string,
         userName: string,
-        userAvatar: string | null,
+        userAvatar: string | null | undefined,
         options: { scope: ShareScope; highlights?: string[] }
     ): Promise<string> {
         const tripData: Omit<SharedTrip, 'id'> = {

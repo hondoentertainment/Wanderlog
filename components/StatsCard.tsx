@@ -1,6 +1,9 @@
 import React, { useRef, useState } from 'react';
 import { TravelLocation, LocationType, UserProfile } from '../types';
+import { toPng } from 'html-to-image';
 import { Button } from './Button';
+import { useToast } from './Toast';
+import { todayISO, visitYear } from '../utils/dates';
 
 interface StatsCardProps {
     locations: TravelLocation[];
@@ -17,13 +20,14 @@ const themes: Record<CardTheme, { bg: string; accent: string; text: string; seco
 };
 
 export const StatsCard: React.FC<StatsCardProps> = ({ locations, profile }) => {
+    const { showToast } = useToast();
     const cardRef = useRef<HTMLDivElement>(null);
     const [theme, setTheme] = useState<CardTheme>('dark');
     const [isGenerating, setIsGenerating] = useState(false);
 
     const countries = new Set(locations.filter(l => l.type === LocationType.COUNTRY).map(l => l.name));
     const states = new Set(locations.filter(l => l.type === LocationType.STATE).map(l => l.name));
-    const years = new Set(locations.map(l => new Date(l.dateVisited).getFullYear()));
+    const years = new Set(locations.map(l => visitYear(l.dateVisited)));
     const avgRating = locations.length > 0
         ? (locations.reduce((sum, l) => sum + l.rating, 0) / locations.length).toFixed(1)
         : '0';
@@ -35,25 +39,14 @@ export const StatsCard: React.FC<StatsCardProps> = ({ locations, profile }) => {
         setIsGenerating(true);
 
         try {
-            // Use html2canvas if available, otherwise just copy to clipboard
-            const html2canvas = (window as unknown as { html2canvas?: (el: HTMLElement, opts: { backgroundColor: string | null; scale: number }) => Promise<HTMLCanvasElement> }).html2canvas;
-            if (html2canvas) {
-                const canvas = await html2canvas(cardRef.current, {
-                    backgroundColor: null,
-                    scale: 2,
-                });
-                const link = document.createElement('a');
-                link.download = `travel-muse-stats-${Date.now()}.png`;
-                link.href = canvas.toDataURL('image/png');
-                link.click();
-            } else {
-                // Fallback: copy stats to clipboard
-                const stats = `🌍 My Travel Stats\n\n${countries.size} Countries\n${states.size} US States\n${locations.length} Trips\n${years.size} Years of Travel\n⭐ ${avgRating} Avg Rating\n\nTracked with Travel Muse`;
-                await navigator.clipboard.writeText(stats);
-                alert('Stats copied to clipboard! (Install html2canvas for image export)');
-            }
+            const url = await toPng(cardRef.current, { pixelRatio: 2 });
+            const link = document.createElement('a');
+            link.download = `wanderlog-stats-${todayISO()}.png`;
+            link.href = url;
+            link.click();
         } catch (e) {
             console.error('Error generating card:', e);
+            showToast('Could not make the picture. Copy the text instead.', 'error');
         } finally {
             setIsGenerating(false);
         }
@@ -63,13 +56,13 @@ export const StatsCard: React.FC<StatsCardProps> = ({ locations, profile }) => {
         <div className="space-y-6">
             <div className="flex items-center justify-between border-b border-[#2c3440] pb-3">
                 <h2 className="text-base font-bold text-white flex items-center gap-3">
-                    <i className="fas fa-id-card text-[#e040fb]"></i> Stats Card Generator
+                    <i className="fas fa-id-card text-[#e040fb]"></i> Your travel card
                 </h2>
             </div>
 
             {/* Theme Selector */}
             <div>
-                <label className="text-xs font-bold text-[#567] uppercase tracking-wider block mb-3">Choose Theme</label>
+                <label className="text-xs font-bold text-[#9ab] uppercase tracking-wider block mb-3">Choose Theme</label>
                 <div className="flex gap-3">
                     {(Object.keys(themes) as CardTheme[]).map(t => (
                         <button
@@ -91,7 +84,7 @@ export const StatsCard: React.FC<StatsCardProps> = ({ locations, profile }) => {
             <div className="flex justify-center">
                 <div
                     ref={cardRef}
-                    className="w-[400px] p-8 rounded-2xl shadow-2xl"
+                    className="w-full max-w-[400px] p-6 sm:p-8 rounded-2xl shadow-2xl"
                     style={{ background: currentTheme.bg }}
                 >
                     {/* Header */}
@@ -104,7 +97,7 @@ export const StatsCard: React.FC<StatsCardProps> = ({ locations, profile }) => {
                         </div>
                         <div>
                             <h3 className="text-xl font-black" style={{ color: currentTheme.text }}>{profile.name}</h3>
-                            <p className="text-sm font-medium" style={{ color: currentTheme.secondary }}>Travel Stats 2024</p>
+                            <p className="text-sm font-medium" style={{ color: currentTheme.secondary }}>Travel stats</p>
                         </div>
                     </div>
 
@@ -134,7 +127,7 @@ export const StatsCard: React.FC<StatsCardProps> = ({ locations, profile }) => {
                             className="inline-block px-4 py-2 rounded-full text-sm font-bold"
                             style={{ backgroundColor: currentTheme.accent, color: '#14181c' }}
                         >
-                            {years.size} Years of Adventures
+                            {years.size === 1 ? '1 year' : `${years.size} years`} of travel
                         </span>
                     </div>
 
@@ -142,7 +135,7 @@ export const StatsCard: React.FC<StatsCardProps> = ({ locations, profile }) => {
                     <div className="text-center pt-4 border-t" style={{ borderColor: 'rgba(255,255,255,0.1)' }}>
                         <div className="flex items-center justify-center gap-2">
                             <i className="fas fa-location-arrow" style={{ color: currentTheme.accent }}></i>
-                            <span className="text-sm font-bold" style={{ color: currentTheme.secondary }}>Travel Muse</span>
+                            <span className="text-sm font-bold" style={{ color: currentTheme.secondary }}>Wanderlog</span>
                         </div>
                     </div>
                 </div>
@@ -154,9 +147,11 @@ export const StatsCard: React.FC<StatsCardProps> = ({ locations, profile }) => {
                     <i className="fas fa-download"></i> Download Card
                 </Button>
                 <Button variant="ghost" onClick={() => {
-                    const stats = `🌍 My Travel Stats\n\n${countries.size} Countries\n${states.size} US States\n${locations.length} Trips\n${years.size} Years of Travel\n⭐ ${avgRating} Avg Rating\n\nTracked with Travel Muse`;
-                    navigator.clipboard.writeText(stats);
-                    alert('Stats copied to clipboard!');
+                    const stats = `🌍 My Travel Stats\n\n${countries.size} Countries\n${states.size} US States\n${locations.length} Trips\n${years.size} Years of Travel\n⭐ ${avgRating} Avg Rating\n\nTracked with Wanderlog`;
+                    navigator.clipboard.writeText(stats).then(
+                        () => showToast('Stats copied', 'success'),
+                        () => showToast('Your browser blocked copying', 'info'),
+                    );
                 }}>
                     <i className="fas fa-copy"></i> Copy Text
                 </Button>

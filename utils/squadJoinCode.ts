@@ -14,12 +14,19 @@ export function encodeSquadJoinCode(trip: Pick<SquadTrip, 'id' | 'name' | 'desti
     destination: trip.destination,
     members: trip.members,
   };
-  return btoa(JSON.stringify(payload));
+  return btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(payload))));
 }
 
 export function parseSquadJoinCode(code: string): SquadJoinPayload | null {
   try {
-    const parsed = JSON.parse(atob(code.trim())) as Partial<SquadJoinPayload>;
+    const raw = atob(code.trim());
+    let json: string;
+    try {
+      json = new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(raw, (c) => c.charCodeAt(0)));
+    } catch {
+      json = raw; // Codes made before UTF-8 support held accented letters as single bytes.
+    }
+    const parsed = JSON.parse(json) as Partial<SquadJoinPayload>;
     if (!parsed.name || !parsed.destination) return null;
     return {
       squadId: parsed.squadId || '',

@@ -8,7 +8,7 @@ Run these from the **repository root** after copying `.env.example` → `.env.lo
 npm run verify
 ```
 
-Runs unit tests, production build, and Playwright E2E.
+Runs the type check, unit tests, production build and browser tests. `npm run test:emulator` also checks the security rules and signed-in journeys (needs Java 25).
 
 Optional pre-deploy env check (requires real secrets locally):
 
@@ -28,7 +28,7 @@ npm run firebase:deploy:rules
 
 Deploys `firestore.rules`, `firestore.indexes.json`, and `storage.rules`.
 
-**Important:** Squad join, friend activity feed, and account deletion rely on the latest rules and indexes.
+**Important:** The site and the rules deploy separately. Creating a squad, sending a friend request, liking a shared trip and leaving a squad all need the current rules; under older rules they are refused.
 
 ## 3. Vercel production
 

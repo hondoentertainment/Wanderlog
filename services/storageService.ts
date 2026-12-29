@@ -1,16 +1,12 @@
 import { doc, getDoc, getDocs, setDoc, collection } from 'firebase/firestore';
 import { db, storage } from './firebaseConfig';
 import { ref, uploadBytes, getDownloadURL, deleteObject, listAll } from 'firebase/storage';
-import { TravelLocation, UserProfile, StorageData, SavedRecommendation, SquadTrip } from '../types';
+import { TravelLocation, StorageData } from '../types';
 import { STORAGE_KEY } from '../constants';
+import { syncUserDirectory } from './userDirectory';
 
-export const DEFAULT_PROFILE: UserProfile = {
-  name: 'Traveler',
-  bio: 'Exploring the world one step at a time.',
-  travelStyle: ['Adventure'],
-  bucketList: [],
-  customTravelStyles: []
-};
+import { DEFAULT_PROFILE } from './storageNormalize';
+export { DEFAULT_PROFILE };
 
 /** Firestore documents have a hard 1 MiB limit; warn well before that. */
 const META_DOC_WARNING_BYTES = 900_000;
@@ -24,73 +20,61 @@ function estimateMetaPayloadBytes(meta: unknown): number {
   }
 }
 
-import { offlineQueue } from './offlineQueue';
-import { syncUserDirectory } from './userDirectory';
-
 // --- Storage Logic ---
 
-export const saveToCloud = async (userId: string, data: StorageData, bypassQueue = false): Promise<void> => {
-  try {
-    const meta: Omit<StorageData, 'locations'> = {
-      profile: data.profile,
-      savedRecommendations: data.savedRecommendations,
-      squadTrips: data.squadTrips,
-    };
-    const metaBytes = estimateMetaPayloadBytes(meta);
-    if (metaBytes > META_DOC_WARNING_BYTES) {
-      console.warn('[Wanderlog] User metadata payload is very large', metaBytes);
-    }
-
-    const userRef = doc(db, 'users', userId);
-    const payload: StorageData = {
-      ...data,
-      profile: {
-        ...data.profile,
-        searchName: data.profile.name?.trim().toLowerCase() ?? data.profile.searchName,
-      },
-    };
-    await setDoc(userRef, payload, { merge: true });
-    await syncUserDirectory(userId, payload.profile);
-  } catch (error) {
-    console.error("Error saving to cloud:", error);
-    if (!bypassQueue) {
-      console.log("Network error detected. Enqueuing save operation...");
-      await offlineQueue.enqueue(userId, data);
-    } else {
-      throw error;
-    }
+/** Writes the whole travel record. Offline, Firestore holds the write and sends it on reconnect. */
+export const saveToCloud = async (userId: string, data: StorageData): Promise<void> => {
+  const { locations: _locations, ...meta } = data;
+  const metaBytes = estimateMetaPayloadBytes(meta);
+  if (metaBytes > META_DOC_WARNING_BYTES) {
+    console.warn('[Wanderlog] User metadata payload is very large', metaBytes);
   }
+
+  const payload: StorageData = {
+    ...data,
+    profile: {
+      ...data.profile,
+      searchName: data.profile.name?.trim().toLowerCase() ?? data.profile.searchName,
+    },
+  };
+  await setDoc(doc(db, 'users', userId), { ...payload, hasAllLocations: true }, { merge: true });
+  await syncUserDirectory(userId, payload.profile);
 };
 
+/**
+ * Reads the signed-in user's record. Throws when it cannot be read: returning an empty
+ * record instead would look like a new account, and the next autosave would wipe the real one.
+ */
 export const loadAppData = async (userId?: string): Promise<StorageData> => {
   if (!userId) {
     return { locations: [], profile: DEFAULT_PROFILE, savedRecommendations: [], squadTrips: [] };
   }
 
-  try {
-    const userRef = doc(db, 'users', userId);
-    const locCol = collection(db, 'users', userId, 'locations');
-    const [userSnap, locSnap] = await Promise.all([getDoc(userRef), getDocs(locCol)]);
+  const [userSnap, locSnap] = await Promise.all([
+    getDoc(doc(db, 'users', userId)),
+    getDocs(collection(db, 'users', userId, 'locations')),
+  ]);
 
-    const subLocations = locSnap.docs.map(d => d.data() as TravelLocation);
+  // An earlier version kept places in a subcollection, and records written since then may
+  // be missing some of them. Saving folds both together and sets `hasAllLocations`.
+  const olderLocations = locSnap.docs.map((d) => d.data() as TravelLocation);
 
-    if (userSnap.exists()) {
-      const data = userSnap.data() as StorageData;
-      return {
-        locations: subLocations.length > 0 ? subLocations : (data.locations || []),
-        profile: data.profile || DEFAULT_PROFILE,
-        savedRecommendations: data.savedRecommendations || [],
-        squadTrips: data.squadTrips || []
-      };
-    }
-    return { locations: subLocations, profile: DEFAULT_PROFILE, savedRecommendations: [], squadTrips: [] };
-  } catch (error) {
-    console.error("Error loading from cloud:", error);
-    return { locations: [], profile: DEFAULT_PROFILE, savedRecommendations: [], squadTrips: [] };
+  if (!userSnap.exists()) {
+    return { locations: olderLocations, profile: DEFAULT_PROFILE, savedRecommendations: [], squadTrips: [] };
   }
-};
 
-export const saveAppData = saveToCloud;
+  const data = userSnap.data() as Partial<StorageData> & { hasAllLocations?: boolean };
+  const locations = data.locations ?? [];
+  const known = new Set(locations.map((l) => l.id));
+  return {
+    locations: data.hasAllLocations
+      ? locations
+      : [...locations, ...olderLocations.filter((l) => !known.has(l.id))],
+    profile: data.profile || DEFAULT_PROFILE,
+    savedRecommendations: data.savedRecommendations || [],
+    squadTrips: data.squadTrips || [],
+  };
+};
 
 export const deleteUserData = async (userId: string): Promise<void> => {
   try {

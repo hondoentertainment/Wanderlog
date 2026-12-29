@@ -2,16 +2,18 @@ export const config = {
   runtime: 'nodejs',
 };
 
-import { isFcmConfigured, readPushToken, sendFcmNotification } from '../lib/fcm';
+import { isFcmConfigured, readPushToken, sendFcmNotification } from '../lib/fcm.js';
 
-type NotifyType = 'friend_request' | 'friend_accepted' | 'trip_reminder';
+/** The wording lives here, so a signed-in caller cannot push text of their own to someone. */
+const MESSAGES = {
+  friend_request: (name: string) => `${name} sent you a friend request`,
+  friend_accepted: (name: string) => `${name} accepted your friend request`,
+};
 
 interface NotifyBody {
   targetUserId?: string;
-  type?: NotifyType;
-  title?: string;
-  body?: string;
-  data?: Record<string, string>;
+  type?: string;
+  data?: { fromUserId?: string; fromUserName?: string };
 }
 
 async function verifyFirebaseIdToken(idToken: string): Promise<string | null> {
@@ -32,11 +34,7 @@ async function verifyFirebaseIdToken(idToken: string): Promise<string | null> {
   return data.users?.[0]?.localId ?? null;
 }
 
-export default async function handler(request: Request): Promise<Response> {
-  if (request.method !== 'POST') {
-    return new Response('Method Not Allowed', { status: 405 });
-  }
-
+export async function POST(request: Request): Promise<Response> {
   if (!isFcmConfigured()) {
     return new Response(JSON.stringify({ error: 'Push notifications not configured on server.' }), {
       status: 503,
@@ -57,18 +55,11 @@ export default async function handler(request: Request): Promise<Response> {
 
   try {
     const payload = (await request.json()) as NotifyBody;
-    const { targetUserId, type, title, body, data } = payload;
+    const { targetUserId, type, data } = payload;
 
-    if (!targetUserId || !type || !title?.trim() || !body?.trim()) {
-      return new Response(JSON.stringify({ error: 'targetUserId, type, title, and body required' }), {
+    if (!targetUserId || !type || !Object.hasOwn(MESSAGES, type)) {
+      return new Response(JSON.stringify({ error: 'targetUserId and a known type are required' }), {
         status: 400,
-        headers: { 'Content-Type': 'application/json' },
-      });
-    }
-
-    if (type === 'friend_request' && callerUid !== data?.fromUserId) {
-      return new Response(JSON.stringify({ error: 'Invalid friend_request sender' }), {
-        status: 403,
         headers: { 'Content-Type': 'application/json' },
       });
     }
@@ -81,18 +72,20 @@ export default async function handler(request: Request): Promise<Response> {
       });
     }
 
-    const sent = await sendFcmNotification(deviceToken, title, body, {
-      type,
-      ...data,
-    });
+    const sent = await sendFcmNotification(
+      deviceToken,
+      'Wanderlog',
+      MESSAGES[type as keyof typeof MESSAGES]((data?.fromUserName || 'A traveler').slice(0, 40)),
+      { type, fromUserId: callerUid },
+    );
 
     return new Response(JSON.stringify({ sent }), {
       status: sent ? 200 : 502,
       headers: { 'Content-Type': 'application/json' },
     });
   } catch (error: unknown) {
-    const msg = error instanceof Error ? error.message : 'Unknown error';
-    return new Response(JSON.stringify({ error: msg }), {
+    console.error('Push notification failed', error);
+    return new Response(JSON.stringify({ error: 'The notification could not be sent.' }), {
       status: 500,
       headers: { 'Content-Type': 'application/json' },
     });

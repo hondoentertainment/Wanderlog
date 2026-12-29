@@ -69,7 +69,7 @@ export const ShareCard: React.FC<ShareCardProps> = ({
         return Array.from({ length: 5 }, (_, i) => (
             <i
                 key={i}
-                className={`fas fa-star text-[10px] ${i < rating ? 'text-[#00e054]' : 'text-[#2c3440]'}`}
+                className={`fas fa-star text-xs ${i < rating ? 'text-[#00e054]' : 'text-[#2c3440]'}`}
             />
         ));
     };
@@ -139,18 +139,12 @@ export const ShareCard: React.FC<ShareCardProps> = ({
                 ctx.fillText(`📊 ${stats.countries} Countries • ${stats.states} States`, 40, 340);
             }
 
-            // VC Pitch: Viral Growth Watermark
-            ctx.fillStyle = '#567';
-            ctx.font = 'italic 12px sans-serif';
-            ctx.fillText('⚡ Get your Travel DNA at wanderlog.io/dna', 40, 380);
-
             // Download
             const link = document.createElement('a');
             link.download = `wanderlog-${trip.name.toLowerCase().replace(/\s+/g, '-')}.png`;
             link.href = canvas.toDataURL();
             link.click();
 
-            // Track VC Viral Loop Metric
             (window as any).posthog?.capture('share_card_generated', { tripName: trip.name, type: trip.type });
         } finally {
             setIsGenerating(false);
@@ -205,17 +199,17 @@ export const ShareCard: React.FC<ShareCardProps> = ({
                         <h2 className="text-2xl font-black tracking-tight">{trip.name}</h2>
                         <div className="flex items-center gap-2 mt-1">
                             <div className="flex gap-0.5">{renderStars(trip.rating)}</div>
-                            <span className="text-xs text-[#567]">({trip.rating}/5)</span>
+                            <span className="text-xs text-[#9ab]">({trip.rating}/5)</span>
                         </div>
                     </div>
 
                     {showHighlights && trip.likes && trip.likes.length > 0 && (
                         <div className="space-y-2">
-                            <span className="text-[10px] font-black uppercase tracking-widest text-[#9ab]">Highlights</span>
+                            <span className="text-xs font-black uppercase tracking-widest text-[#9ab]">Highlights</span>
                             <ul className="space-y-1">
                                 {trip.likes.slice(0, 3).map((like, i) => (
                                     <li key={i} className="text-sm text-[#def] flex items-center gap-2">
-                                        <i className="fas fa-check text-[#00e054] text-[8px]" />
+                                        <i className="fas fa-check text-[#00e054] text-xs" />
                                         {like}
                                     </li>
                                 ))}
@@ -243,12 +237,12 @@ export const ShareCard: React.FC<ShareCardProps> = ({
                             <img src={userAvatar} alt={userName} className="w-8 h-8 rounded-full object-cover" />
                         ) : (
                             <div className="w-8 h-8 bg-[#2c3440] rounded-full flex items-center justify-center">
-                                <i className="fas fa-user text-[#567] text-xs" />
+                                <i className="fas fa-user text-[#9ab] text-xs" />
                             </div>
                         )}
                         <div>
                             <p className="text-xs font-bold">{userName}</p>
-                            <p className="text-[10px] text-[#567]">Shared via Wanderlog</p>
+                            <p className="text-xs text-[#9ab]">Shared via Wanderlog</p>
                         </div>
                     </div>
                 </div>
@@ -332,12 +326,12 @@ export const SharedTripCard: React.FC<SharedTripCardProps> = ({
                         />
                     ) : (
                         <div className="w-10 h-10 rounded-full bg-[#2c3440] flex items-center justify-center border-2 border-[#00e054]/30">
-                            <i className="fas fa-user text-[#567]" />
+                            <i className="fas fa-user text-[#9ab]" />
                         </div>
                     )}
                     <div>
                         <p className="text-sm font-bold text-white">{sharedTrip.ownerName}</p>
-                        <p className="text-[10px] text-[#567]">
+                        <p className="text-xs text-[#9ab]">
                             {new Date(sharedTrip.createdAt).toLocaleDateString()}
                         </p>
                     </div>
@@ -355,7 +349,7 @@ export const SharedTripCard: React.FC<SharedTripCardProps> = ({
                         {Array.from({ length: 5 }, (_, i) => (
                             <i
                                 key={i}
-                                className={`fas fa-star text-[10px] ${i < sharedTrip.rating ? 'text-[#00e054]' : 'text-[#2c3440]'}`}
+                                className={`fas fa-star text-xs ${i < sharedTrip.rating ? 'text-[#00e054]' : 'text-[#2c3440]'}`}
                             />
                         ))}
                     </div>
@@ -366,7 +360,7 @@ export const SharedTripCard: React.FC<SharedTripCardProps> = ({
                         {sharedTrip.highlights.map((highlight, i) => (
                             <span
                                 key={i}
-                                className="text-[10px] bg-[#00e054]/10 text-[#00e054] px-2 py-1 rounded-full"
+                                className="text-xs bg-[#00e054]/10 text-[#00e054] px-2 py-1 rounded-full"
                             >
                                 {highlight}
                             </span>
@@ -380,7 +374,7 @@ export const SharedTripCard: React.FC<SharedTripCardProps> = ({
                 <div className="flex items-center gap-4">
                     <button
                         onClick={(e) => { e.stopPropagation(); handleLike(); }}
-                        className={`flex items-center gap-1.5 text-xs transition-colors ${liked ? 'text-red-500' : 'text-[#567] hover:text-red-500'
+                        className={`flex items-center gap-1.5 text-xs transition-colors ${liked ? 'text-red-500' : 'text-[#9ab] hover:text-red-500'
                             }`}
                         disabled={!currentUserId}
                     >
@@ -389,13 +383,13 @@ export const SharedTripCard: React.FC<SharedTripCardProps> = ({
                     </button>
                     <button
                         onClick={(e) => { e.stopPropagation(); onComment?.(sharedTrip.id); }}
-                        className="flex items-center gap-1.5 text-xs text-[#567] hover:text-[#00e054] transition-colors"
+                        className="flex items-center gap-1.5 text-xs text-[#9ab] hover:text-[#00e054] transition-colors"
                     >
                         <i className="far fa-comment" />
                         {sharedTrip.commentCount}
                     </button>
                 </div>
-                <span className="text-[10px] text-[#567]">
+                <span className="text-xs text-[#9ab]">
                     {new Date(sharedTrip.visitDate).getFullYear()}
                 </span>
             </div>
