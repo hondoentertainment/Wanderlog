@@ -52,7 +52,7 @@ export const LocationForm: React.FC<LocationFormProps> = ({ onAdd, prefilledData
     if (!start) return;
     if (start.name) setName(start.name);
     if (start.type) setType(start.type);
-    if (start.rating) setRating(start.rating);
+    if (start.rating !== undefined) setRating(start.rating);
     if (start.dateVisited) setDate(start.dateVisited.slice(0, 10));
     setEndDate(start.dateEndVisited ?? '');
     setLikes(start.likes ?? []);

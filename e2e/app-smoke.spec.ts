@@ -32,7 +32,7 @@ test('nothing runs off the side of the screen', async ({ page, isMobile }) => {
     for (const view of ['history', 'stats', 'bucketlist', 'squad', 'jules']) {
         await page.getByTestId(`${nav}-${view}`).click();
         await expect(page.locator('main')).toBeVisible();
-        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
         expect(overflow, view).toBeLessThanOrEqual(0);
     }
 });

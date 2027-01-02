@@ -32,6 +32,7 @@ const DemoTools = lazy(() => import('./components/DemoTools').then((m) => ({ def
 const DiscoveryFeed = lazy(() => import('./components/DiscoveryFeed').then((m) => ({ default: m.DiscoveryFeed })));
 const DiscoveryIntelligence = lazy(() => import('./components/DiscoveryIntelligence').then((m) => ({ default: m.DiscoveryIntelligence })));
 const FriendsHub = lazy(() => import('./components/FriendsHub').then((m) => ({ default: m.FriendsHub })));
+const ImportTravels = lazy(() => import('./components/ImportTravels').then((m) => ({ default: m.ImportTravels })));
 const LocationForm = lazy(() => import('./components/LocationForm').then((m) => ({ default: m.LocationForm })));
 const Login = lazy(() => import('./components/Login').then((m) => ({ default: m.Login })));
 const MapModal = lazy(() => import('./components/MapModal').then((m) => ({ default: m.MapModal })));
@@ -189,6 +190,16 @@ const Journal: React.FC = () => {
       void findCoordinates(location.name, location.type).then((found) => found && setCoordinates(location.id, found));
     }
     publish(location);
+  };
+
+  const handleImport = (places: TravelLocation[]) => {
+    const ids = new Set(places.map((p) => p.id));
+    update((d) => ({ locations: [...places, ...d.locations] }));
+    goTo('history');
+    showToast(`${places.length} ${places.length === 1 ? 'place' : 'places'} added`, 'success', {
+      label: 'Undo',
+      onClick: () => update((d) => ({ locations: d.locations.filter((l) => !ids.has(l.id)) })),
+    });
   };
 
   const handleDeletePlace = (location: TravelLocation) => {
@@ -410,6 +421,7 @@ const Journal: React.FC = () => {
               onRefreshDNA={handleRefreshDNA}
               isLoadingDNA={isLoadingDNA}
               onAdd={() => openForm()}
+              onImport={() => goTo('import')}
               onOpen={openPlace}
               onMap={(location) => setMapTarget({ id: location?.id ?? null })}
               onLogWish={logWish}
@@ -449,6 +461,10 @@ const Journal: React.FC = () => {
               onSignIn={() => setSignInOpen(true)}
               onCancel={() => goTo(formMode.kind === 'edit' ? 'memory' : 'history')}
             />
+          )}
+
+          {currentView === 'import' && (
+            <ImportTravels locations={locations} onImport={handleImport} onCancel={() => goTo('history')} />
           )}
 
           {currentView === 'stats' && <AchievementStats locations={visited} profile={profile} />}

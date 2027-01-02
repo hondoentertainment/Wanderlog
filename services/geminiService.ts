@@ -9,6 +9,8 @@ import { Type } from "@google/genai";
 import { geminiGenerate, geminiGenerateJson, geminiGenerateJsonWithImage } from "./geminiRunner";
 import { TravelLocation, AIRecommendation, UserProfile, LocationType, ItineraryDay, TravelDNA, VibeType, TravelMuseInsight, SquadTrip } from "../types";
 
+const ratingText = (loc: TravelLocation) => (loc.rating > 0 ? `${loc.rating}/5` : 'not rated');
+
 // Simple In-Memory Cache for AI Responses
 const AI_CACHE = new Map<string, { result: any; timestamp: number }>();
 
@@ -35,7 +37,7 @@ export const getAIRecommendations = async (
   }
 
   const historyText = visitedLocations.map(loc =>
-    `- ${loc.name} (${loc.type}): Rating ${loc.rating}/5. Likes: ${loc.likes.join(', ')}.`
+    `- ${loc.name} (${loc.type}): Rating ${ratingText(loc)}. Likes: ${loc.likes.join(', ')}.`
   ).join('\n');
 
   const vibePrompt = vibe ? `Current User Vibe: ${vibe}. Prioritize recommendations that fit this mood.` : '';
@@ -111,7 +113,7 @@ export const getTravelMuseInsights = async (
   if (visitedLocations.length === 0) return [];
 
   const historyText = visitedLocations.map(loc =>
-    `Location: ${loc.name}. Rating: ${loc.rating}/5. Likes: ${loc.likes.join(', ')}. Dislikes: ${loc.dislikes.join(', ')}.`
+    `Location: ${loc.name}. Rating: ${ratingText(loc)}. Likes: ${loc.likes.join(', ')}. Dislikes: ${loc.dislikes.join(', ')}.`
   ).join('\n');
 
   const cacheKey = `muse_${historyText.length}_${JSON.stringify(profile.travelStyle)}_${coords?.latitude}_${coords?.longitude}`;
@@ -256,7 +258,7 @@ export const getDiscoveryRationale = async (
   profile: UserProfile
 ): Promise<string> => {
   const historyText = visitedLocations.slice(0, 10).map(loc =>
-    `- ${loc.name}: ${loc.rating}/5. Likes: ${loc.likes.join(', ')}`
+    `- ${loc.name}: ${ratingText(loc)}. Likes: ${loc.likes.join(', ')}`
   ).join('\n');
 
   const prompt = `Explain why I would like to visit ${name} (${type}) based on my travel history:
@@ -372,7 +374,7 @@ export const askJules = async (
   chatHistory: { role: 'user' | 'jules'; content: string }[] = []
 ): Promise<string> => {
   const historyText = locations.slice(0, 20).map(loc =>
-    `- ${loc.name} (${loc.type}): ${loc.rating}/5 stars. Liked: ${loc.likes.slice(0, 3).join(', ')}`
+    `- ${loc.name} (${loc.type}): ${ratingText(loc)}. Liked: ${loc.likes.slice(0, 3).join(', ')}`
   ).join('\n');
 
   const recentMessages = chatHistory.slice(-6).map(m =>
