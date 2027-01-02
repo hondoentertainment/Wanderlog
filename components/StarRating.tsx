@@ -2,12 +2,15 @@
 import React from 'react';
 
 interface StarRatingProps {
-  rating: number; // 0 to 5
+  /** 1 to 5. Places filled in from photos have 0 until someone rates them. */
+  rating: number;
   size?: 'sm' | 'md' | 'lg';
   showNumber?: boolean;
 }
 
 export const StarRating: React.FC<StarRatingProps> = ({ rating, size = 'md', showNumber = false }) => {
+  if (!rating) return <span className="text-sm text-[#9ab]">Not rated</span>;
+
   const fullStars = Math.floor(rating);
   const hasHalfStar = rating % 1 !== 0;
   

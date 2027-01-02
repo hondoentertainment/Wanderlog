@@ -117,7 +117,7 @@ export const ShareCard: React.FC<ShareCardProps> = ({
             // Rating
             ctx.font = 'bold 20px sans-serif';
             ctx.fillStyle = '#00e054';
-            ctx.fillText('★'.repeat(Math.round(trip.rating)) + '☆'.repeat(5 - Math.round(trip.rating)), 40, 190);
+            if (trip.rating > 0) ctx.fillText('★'.repeat(Math.round(trip.rating)) + '☆'.repeat(5 - Math.round(trip.rating)), 40, 190);
 
             // Highlights
             if (showHighlights && trip.likes?.length > 0) {
@@ -199,7 +199,7 @@ export const ShareCard: React.FC<ShareCardProps> = ({
                         <h2 className="text-2xl font-black tracking-tight">{trip.name}</h2>
                         <div className="flex items-center gap-2 mt-1">
                             <div className="flex gap-0.5">{renderStars(trip.rating)}</div>
-                            <span className="text-xs text-[#9ab]">({trip.rating}/5)</span>
+                            <span className="text-xs text-[#9ab]">{trip.rating > 0 ? `(${trip.rating}/5)` : 'Not rated'}</span>
                         </div>
                     </div>
 

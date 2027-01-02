@@ -2,6 +2,7 @@ export type AppView =
   | 'history'
   | 'memory'
   | 'add'
+  | 'import'
   | 'stats'
   | 'squad'
   | 'bucketlist'

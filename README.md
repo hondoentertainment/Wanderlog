@@ -9,6 +9,7 @@ Live at https://wanderlog-travel-tracker.vercel.app
 | | |
 |---|---|
 | **Log places** | Rating, dates, highs, lows, notes and who came along. Type `go Lisbon` in the search box to start. Edit any time; deleting has an undo. |
+| **Fill it from photos** | Pick photos, a folder, or a Google Maps Timeline export. Wanderlog reads where and when from the files, groups them into stays, leaves out home, and adds the ones you tick with their countries and states. The files are read in the browser and never uploaded. |
 | **See them** | A map of every place, a timeline, a count out of 50 states and 197 countries, badges, and a card to download. |
 | **Plan** | A bucket list, and squad trips with a shared activity list, costs split to the cent, and chat. |
 | **Share** | One trip by link, public or friends only. Comparing places with friends is off until you turn it on. |
@@ -54,6 +55,7 @@ components/           Views
 services/             Firebase, AI, geocoding, backups
 utils/                Dates, search, expense splitting, place lookup
 data/places.ts        Positions of countries and states
+data/cities.json      7,342 towns, for naming places found in photos
 api/                  Gemini proxy and push notifications
 firestore.rules       Who can read and write what
 ```
@@ -64,4 +66,4 @@ firestore.rules       Who can read and write what
 
 Vercel builds the site. **Firestore rules deploy separately**, by hand: see [docs/DEPLOY.md](docs/DEPLOY.md).
 
-Place positions come from Natural Earth and the US Census Bureau (public domain). City lookups use [OpenStreetMap](https://www.openstreetmap.org/copyright).
+Country, state and town positions come from Natural Earth and the US Census Bureau (public domain). City lookups use [OpenStreetMap](https://www.openstreetmap.org/copyright).

@@ -28,9 +28,10 @@ export const StatsCard: React.FC<StatsCardProps> = ({ locations, profile }) => {
     const countries = new Set(locations.filter(l => l.type === LocationType.COUNTRY).map(l => l.name));
     const states = new Set(locations.filter(l => l.type === LocationType.STATE).map(l => l.name));
     const years = new Set(locations.map(l => visitYear(l.dateVisited)));
-    const avgRating = locations.length > 0
-        ? (locations.reduce((sum, l) => sum + l.rating, 0) / locations.length).toFixed(1)
-        : '0';
+    const rated = locations.filter(l => l.rating > 0);
+    const avgRating = rated.length > 0
+        ? (rated.reduce((sum, l) => sum + l.rating, 0) / rated.length).toFixed(1)
+        : '–';
 
     const currentTheme = themes[theme];
 

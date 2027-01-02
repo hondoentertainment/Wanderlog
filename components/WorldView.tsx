@@ -42,6 +42,7 @@ interface WorldViewProps {
   onRefreshDNA: () => void;
   isLoadingDNA: boolean;
   onAdd: () => void;
+  onImport: () => void;
   onOpen: (id: string) => void;
   onMap: (location: TravelLocation | null) => void;
   onLogWish: (location: TravelLocation) => void;
@@ -68,6 +69,7 @@ export const WorldView: React.FC<WorldViewProps> = ({
   onRefreshDNA,
   isLoadingDNA,
   onAdd,
+  onImport,
   onOpen,
   onMap,
   onLogWish,
@@ -97,6 +99,9 @@ export const WorldView: React.FC<WorldViewProps> = ({
         <Button className="mx-auto px-8 py-4 text-base rounded-xl bg-[#00e054] !text-[#14181c]" onClick={onAdd}>
           <i className="fas fa-plus" aria-hidden="true" /> Log your first place
         </Button>
+        <Button variant="secondary" className="mx-auto mt-4 px-8 py-4 text-base rounded-xl" onClick={onImport}>
+          <i className="fas fa-images" aria-hidden="true" /> Fill it from my photos
+        </Button>
       </div>
     );
   }
@@ -115,9 +120,14 @@ export const WorldView: React.FC<WorldViewProps> = ({
               {companionFilter && totalVisited !== visited.length ? `, ${totalVisited} total` : ''}
             </p>
           </div>
-          <Button variant="secondary" className="h-11 rounded-full px-5" onClick={() => onMap(null)}>
-            <i className="fas fa-map" aria-hidden="true" /> Open map
-          </Button>
+          <div className="flex flex-wrap gap-3">
+            <Button variant="secondary" className="h-11 rounded-full px-5" onClick={onImport}>
+              <i className="fas fa-images" aria-hidden="true" /> Add from photos
+            </Button>
+            <Button variant="secondary" className="h-11 rounded-full px-5" onClick={() => onMap(null)}>
+              <i className="fas fa-map" aria-hidden="true" /> Open map
+            </Button>
+          </div>
         </div>
         <div className="flex flex-wrap gap-3">
           <input
