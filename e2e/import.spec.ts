@@ -25,5 +25,5 @@ test('photos become trips, without anything leaving the device', async ({ page }
   await page.getByRole('button', { name: 'Add from photos' }).click();
   await page.getByTestId('travel-files').setInputFiles('test/fixtures/lisbon-1.jpg');
   await expect(page.getByText('1 stay already in your journal')).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 });
